@@ -1,0 +1,57 @@
+# 第一层：锻造物品列表。所有材质名同时兼容 1.7.10-1.12.2 与 1.13-26.3。
+title: "&8锻造台"
+rows: 6
+recipe-slots: "10-16,19-25,28-34,37-43"
+
+recipe-icon:
+  append-lore:
+    - ""
+    - "&8&m--------------------"
+    - "&e锻造材料"
+    - "{materials}"
+    - ""
+    - "&e金币 &6{money} &7| 余额 &6{balance}"
+    - "{money-status}"
+    - ""
+    - "&a左键点击进入锻造界面"
+    - "&8&m--------------------"
+  material-line: "&7- {status} &f{material_name} &8x&f{required} &7(拥有 {owned})"
+  currency-line: "&7- {status} &f{currency} &6{cost} &7(余额 {balance})"
+  material-enough: "&a✔"
+  material-missing: "&c✘"
+  money-enough: "&a✔ 金币足够"
+  money-missing: "&c✘ 金币不足"
+  money-disabled: "&7无需金币"
+  points-enough: "&a✔ 点券足够"
+  points-missing: "&c✘ 点券不足"
+
+previous-page:
+  slot: 45
+  item: "minecraft:ARROW"
+  name: "&a上一页"
+  append-lore:
+    - "&7当前 {page}/{pages}"
+  action: previous
+
+next-page:
+  slot: 53
+  item: "minecraft:ARROW"
+  name: "&a下一页"
+  append-lore:
+    - "&7当前 {page}/{pages}"
+  action: next
+
+custom-items:
+  filler:
+    slots: "0-9,17-18,26-27,35-36,44-48,50-53"
+    item: "minecraft:GRAY_STAINED_GLASS_PANE"
+    name: " "
+    action: none
+  info:
+    slots: "49"
+    item: "minecraft:ANVIL"
+    name: "&6锻造说明"
+    append-lore:
+      - "&7第一层直接显示所需材料与货币。"
+      - "&7点击产物后进入独立配方锻造界面。"
+    action: none

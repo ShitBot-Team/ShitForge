@@ -1,0 +1,32 @@
+name: ShitForge
+main: com.shitbot.shitforge.ShitForgePlugin
+version: ${project.version}
+api-version: '1.13'
+author: ShitBot-Team
+description: 轻量跨版本 (1.7.10-26.3) RPG 锻造插件
+softdepend:
+  - Vault
+  - XConomy
+  - PlayerPoints
+  - CoinsEngine
+  - PlaceholderAPI
+  - MythicMobs
+  - NeigeItems
+  - ItemsAdder
+  - Oraxen
+  - Nexo
+  - MMOItems
+  - CraftEngine
+  - SX-Item
+commands:
+  forge:
+    description: ShitForge 锻造主命令
+    aliases: [dz, duanzao, shitforge]
+    usage: /forge [open|reload|debug|providers]
+permissions:
+  shitforge.use:
+    description: 允许使用锻造界面
+    default: true
+  shitforge.admin:
+    description: 允许重载配置与查看调试信息
+    default: op

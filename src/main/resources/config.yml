@@ -1,0 +1,51 @@
+# ShitForge 主配置：仅放全局逻辑，配方与界面请到 recipes/、gui/、recipe-guis/ 中配置。
+
+settings:
+  # true = 背包主存储区至少需要足够完全空槽位才允许锻造。
+  require-empty-slot: true
+
+  # 同玩家原子事务锁，防止双击/连点重复锻造。
+  transaction-lock: true
+
+  # GUI 打开时是否实时统计背包材料数量。
+  show-owned-materials: true
+
+  # GUI 中是否显示当前货币余额。
+  show-balance: true
+
+hooks:
+  # 是否启用 PlaceholderAPI 变量解析（安装 PAPI 时自动生效）。
+  placeholderapi: true
+
+# 物品库前缀路由；即使删掉配置也会保留默认兼容前缀。
+providers:
+  mythicmobs-prefixes: ["mm:", "mm-"]
+  neigeitems-prefixes: ["ni:", "ni-"]
+  itemsadder-prefixes: ["ia:", "itemsadder:"]
+  oraxen-prefixes: ["ox:", "oraxen:"]
+  nexo-prefixes: ["nx:", "nexo:"]
+  mmoitems-prefixes: ["mmo:", "mmoitems:"]
+  craftengine-prefixes: ["ce:", "craftengine:"]
+  sxitem-prefixes: ["sxi:", "sxitem:"]
+  vanilla-prefixes: ["minecraft:", "mc:"]
+
+reload:
+  # /forge reload 磁盘读取与解析在异步线程执行，最终原子切换快照回主线程/全局线程。
+  async: true
+
+audit-log:
+  # 异步写入锻造成功/回滚/异常日志到 plugins/ShitForge/logs/forge-yyyy-MM-dd.log。
+  enabled: true
+
+page-debug:
+  # 开启后在加载/重载时打印每个配方的 page/priority 解析结果。
+  enabled: false
+
+# 根据已启用配方的最大 page 动态注册固定页独立命令（无需修改 plugin.yml）。
+page-commands:
+  enabled: true
+  command-format: "forge{page}"
+  alias-formats:
+    - "dz{page}"
+  # 留空 = 仅要求 shitforge.use；可改为 "shitforge.page.{page}" 做职业分页权限。
+  permission-format: ""

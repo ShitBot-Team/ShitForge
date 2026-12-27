@@ -1,0 +1,46 @@
+# 第二层：单个配方锻造 GUI 的公共默认模板。
+# recipe-guis/<配方id>.yml 可覆盖任意字段。
+title: "&8锻造 - {recipe_name}"
+rows: 5
+
+output:
+  slot: 13
+  append-lore:
+    - ""
+    - "&7这是本次锻造的成品预览。"
+
+materials:
+  slots: "20-24"
+  append-lore:
+    - ""
+    - "&7需要: &f{required}"
+    - "&7拥有: &f{owned}"
+    - "{material-status}"
+  enough: "&a✔ 材料足够"
+  missing: "&c✘ 材料不足"
+
+forge-button:
+  slot: 31
+  item: "minecraft:ANVIL"
+  name: "&a点击锻造"
+  append-lore:
+    - ""
+    - "&7金币: &6{money}"
+    - "&7余额: &6{balance}"
+    - "{money-status}"
+    - ""
+    - "&e点击执行一次原子化锻造事务"
+  action: forge
+
+back-button:
+  slot: 36
+  item: "minecraft:ARROW"
+  name: "&a返回锻造列表"
+  action: back
+
+custom-items:
+  filler:
+    slots: "0-12,14-19,25-30,32-35,37-44"
+    item: "minecraft:BLACK_STAINED_GLASS_PANE"
+    name: " "
+    action: none

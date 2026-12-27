@@ -1,0 +1,29 @@
+# 单配方界面覆写：未写字段自动继承 gui/forge-default.yml。
+rows: 4
+title: "&8精炼铁剑示例"
+
+output:
+  slot: 4
+  append-lore:
+    - ""
+    - "&6★ &7展示 Lore 不会污染实际发放给玩家的物品。"
+
+materials:
+  slots: "11-15"
+
+forge-button:
+  slot: 22
+  item: "minecraft:ANVIL"
+  name: "&6锻造精炼铁剑"
+  append-lore:
+    - "&7按钮也可使用 mm: / ni: / ia: / ox: / nx: / mmo: 等物品库物品。"
+
+back-button:
+  slot: 27
+
+custom-items:
+  border:
+    slots: "0-3,5-10,16-21,23-26,28-35"
+    item: "minecraft:BLUE_STAINED_GLASS_PANE"
+    name: " "
+    action: none

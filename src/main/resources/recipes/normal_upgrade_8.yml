@@ -1,0 +1,33 @@
+# 默认示例配方（可自行删除或按此格式新增）
+id: normal_upgrade_8
+enabled: true
+page: 1
+priority: 10
+permission: ""
+
+display:
+  name: "&d精炼铁剑示例"
+  append-lore:
+    - "&8默认示例 / 可修改为 mm: ni: ia: ox: nx: mmo: ce: sxi:"
+
+cost:
+  money: 20
+  # 可选：PlayerPoints 点券消耗
+  # points: 10
+  # 可选：多货币消耗
+  # currencies:
+  #   coinsengine:gems: 5
+
+materials:
+  - item: "minecraft:IRON_INGOT"
+    amount: 2
+    display-name: "&f铁锭"
+  - item: "minecraft:STICK"
+    amount: 1
+    display-name: "&f木棍"
+
+output:
+  item: "minecraft:IRON_SWORD"
+  amount: 1
+
+gui-file: "normal_upgrade_8.yml"
