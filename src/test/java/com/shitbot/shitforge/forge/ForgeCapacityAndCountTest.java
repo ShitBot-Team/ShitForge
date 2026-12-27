@@ -1,5 +1,6 @@
 package com.shitbot.shitforge.forge;
 
+import com.shitbot.shitforge.item.ItemMatcher;
 import com.shitbot.shitforge.item.ItemProvider;
 import com.shitbot.shitforge.item.ItemService;
 import com.shitbot.shitforge.item.VanillaItemProvider;
@@ -16,6 +17,7 @@ import java.util.Map;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 public class ForgeCapacityAndCountTest {
@@ -98,5 +100,49 @@ public class ForgeCapacityAndCountTest {
         assertEquals(Integer.valueOf(10), counts.get(grayGlass));
         assertEquals(Integer.valueOf(3), counts.get(blackGlass));
         assertEquals(Integer.valueOf(10), counts.get(iron));
+    }
+
+    @Test
+    public void consumeDisjointPrioritizesRpgMatcherOverVanilla() {
+        ItemRef vanillaSword = new ItemRef("vanilla", "IRON_SWORD");
+        ItemRef rpgSword = new ItemRef("mythicmobs", "Excalibur");
+
+        ItemStack rpgItem = simpleStack(Material.IRON_SWORD, 1);
+        ItemStack plainItem = simpleStack(Material.IRON_SWORD, 1);
+
+        Map<ItemRef, Integer> required = new LinkedHashMap<>();
+        // Deliberately list vanilla first to verify RPG matcher still gets priority.
+        required.put(vanillaSword, 1);
+        required.put(rpgSword, 1);
+
+        Map<ItemRef, ItemMatcher> matchers = new LinkedHashMap<>();
+        matchers.put(vanillaSword, stack -> stack.getType() == Material.IRON_SWORD);
+        matchers.put(rpgSword, stack -> stack == rpgItem);
+
+        // Case 1: Only the RPG sword is present -> must NOT double-count for both requirements.
+        ItemStack[] onlyRpg = new ItemStack[]{rpgItem};
+        Map<ItemRef, Integer> available1 = new LinkedHashMap<>();
+        ItemRef missing1 = ForgeService.consumeDisjoint(onlyRpg, required, matchers, available1);
+        assertEquals(vanillaSword, missing1);
+        assertEquals(Integer.valueOf(1), available1.get(rpgSword));
+        assertEquals(Integer.valueOf(0), available1.get(vanillaSword));
+
+        // Case 2: Both present (RPG in slot 0, plain in slot 1) -> both satisfied cleanly.
+        ItemStack[] both = new ItemStack[]{rpgItem, plainItem};
+        Map<ItemRef, Integer> available2 = new LinkedHashMap<>();
+        ItemRef missing2 = ForgeService.consumeDisjoint(both, required, matchers, available2);
+        assertNull(missing2);
+        assertNull(both[0]);
+        assertNull(both[1]);
+
+        // Case 3: RPG sword needs 2, only 1 present -> reports exact owned count for RPG item.
+        Map<ItemRef, Integer> needTwoRpg = new LinkedHashMap<>();
+        needTwoRpg.put(vanillaSword, 1);
+        needTwoRpg.put(rpgSword, 2);
+        ItemStack[] oneRpgOnePlain = new ItemStack[]{rpgItem, plainItem};
+        Map<ItemRef, Integer> available3 = new LinkedHashMap<>();
+        ItemRef missing3 = ForgeService.consumeDisjoint(oneRpgOnePlain, needTwoRpg, matchers, available3);
+        assertEquals(rpgSword, missing3);
+        assertEquals(Integer.valueOf(1), available3.get(rpgSword));
     }
 }

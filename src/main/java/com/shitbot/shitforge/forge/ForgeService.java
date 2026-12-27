@@ -63,6 +63,7 @@ public final class ForgeService {
     }
 
     private ForgeResult forgeLocked(Player player, Recipe recipe, ConfigSnapshot config) {
+        if (player == null || !player.isOnline()) return ForgeResult.fail("forge-failed");
         if (recipe == null || !recipe.isEnabled()) return ForgeResult.fail("recipe-missing");
         if (!recipe.getPermission().isEmpty() && !player.hasPermission(recipe.getPermission())) {
             return ForgeResult.fail("no-permission");
@@ -87,22 +88,29 @@ public final class ForgeService {
         }
 
         Map<ItemRef, Integer> required = recipe.getAggregatedMaterials();
+        Map<ItemRef, ItemMatcher> matchers = new LinkedHashMap<>(required.size());
         for (ItemRef ref : required.keySet()) {
             if (!items.isAvailable(ref)) {
                 return ForgeResult.fail("provider-unavailable", singletonMap("provider", items.providerName(ref)));
             }
+            matchers.put(ref, items.prepareMatcher(ref));
         }
 
-        Map<ItemRef, Integer> ownedMaterials = items.countAll(inventoryContents, required.keySet());
-        for (Map.Entry<ItemRef, Integer> entry : required.entrySet()) {
-            int owned = ownedMaterials.getOrDefault(entry.getKey(), 0);
-            if (owned < entry.getValue()) {
-                Map<String, String> ph = new LinkedHashMap<>();
-                ph.put("material", materialName(player, recipe, entry.getKey()));
-                ph.put("required", String.valueOf(entry.getValue()));
-                ph.put("owned", String.valueOf(owned));
-                return ForgeResult.fail("missing-material", ph);
-            }
+        // Simulate consumption against a working copy first (specific RPG matchers before vanilla)
+        // so overlapping matchers cannot double-count or steal custom RPG items meant for another slot.
+        ItemStack[] working = cloneContents(inventoryContents);
+        Map<ItemRef, Integer> availableCounts = new LinkedHashMap<>(required.size());
+        ItemRef missing = consumeDisjoint(working, required, matchers, availableCounts);
+        if (missing != null) {
+            Map<String, String> ph = new LinkedHashMap<>();
+            ph.put("material", materialName(player, recipe, missing));
+            ph.put("required", String.valueOf(required.get(missing)));
+            ph.put("owned", String.valueOf(availableCounts.getOrDefault(missing, 0)));
+            return ForgeResult.fail("missing-material", ph);
+        }
+
+        if (!requireEmpty && !hasOutputCapacity(working, outputs, false)) {
+            return ForgeResult.fail("inventory-full");
         }
 
         List<CurrencyCost> costs = recipe.getCosts();
@@ -121,20 +129,6 @@ public final class ForgeService {
         }
 
         ItemStack[] snapshot = cloneContents(inventoryContents);
-        ItemStack[] working = cloneContents(snapshot);
-
-        for (Map.Entry<ItemRef, Integer> entry : required.entrySet()) {
-            if (!removeFrom(working, entry.getKey(), entry.getValue())) {
-                plugin.getLogger().severe("预检通过后材料移除失败，玩家=" + player.getName() + ", material=" + entry.getKey());
-                audit(config, player, recipe, "FAIL", "reason=remove-mismatch,material=" + entry.getKey());
-                return ForgeResult.fail("forge-failed");
-            }
-        }
-
-        if (!requireEmpty && !hasOutputCapacity(working, outputs, false)) {
-            return ForgeResult.fail("inventory-full");
-        }
-
         List<CurrencyCost> withdrawn = new ArrayList<>(costs.size());
         try {
             InventoryCompat.setStorageContents(playerInventory, working);
@@ -188,24 +182,53 @@ public final class ForgeService {
         }
     }
 
-    private boolean removeFrom(ItemStack[] contents, ItemRef ref, int amount) {
-        ItemMatcher matcher = items.prepareMatcher(ref);
-        int remaining = amount;
-        for (int i = 0; i < contents.length && remaining > 0; i++) {
-            ItemStack stack = contents[i];
-            if (InventoryCompat.isAir(stack) || !matcher.matches(stack)) continue;
-            int take = Math.min(remaining, stack.getAmount());
-            int left = stack.getAmount() - take;
-            remaining -= take;
-            if (left <= 0) {
-                contents[i] = null;
-            } else {
-                ItemStack clone = stack.clone();
-                clone.setAmount(left);
-                contents[i] = clone;
-            }
+    /**
+     * Consumes required materials in-place from working inventory contents.
+     * Non-vanilla RPG matchers run before vanilla matchers so overlapping matchers
+     * cannot double-count or consume custom items needed by another requirement.
+     *
+     * @return the first unsatisfied material reference, or {@code null} when all are satisfied.
+     */
+    static ItemRef consumeDisjoint(ItemStack[] working,
+                                   Map<ItemRef, Integer> required,
+                                   Map<ItemRef, ItemMatcher> matchers,
+                                   Map<ItemRef, Integer> availableOut) {
+        if (required == null || required.isEmpty()) return null;
+
+        List<ItemRef> ordered = new ArrayList<>(required.size());
+        for (ItemRef ref : required.keySet()) {
+            if (!"vanilla".equals(ref.getProvider())) ordered.add(ref);
         }
-        return remaining == 0;
+        for (ItemRef ref : required.keySet()) {
+            if ("vanilla".equals(ref.getProvider())) ordered.add(ref);
+        }
+
+        for (ItemRef ref : ordered) {
+            int needed = required.get(ref);
+            ItemMatcher matcher = matchers.get(ref);
+            if (matcher == null) {
+                availableOut.put(ref, 0);
+                return ref;
+            }
+            int taken = 0;
+            for (int i = 0; i < working.length && taken < needed; i++) {
+                ItemStack stack = working[i];
+                if (InventoryCompat.isAir(stack) || !matcher.matches(stack)) continue;
+                int take = Math.min(needed - taken, stack.getAmount());
+                int left = stack.getAmount() - take;
+                taken += take;
+                if (left <= 0) {
+                    working[i] = null;
+                } else {
+                    ItemStack clone = stack.clone();
+                    clone.setAmount(left);
+                    working[i] = clone;
+                }
+            }
+            availableOut.put(ref, taken);
+            if (taken < needed) return ref;
+        }
+        return null;
     }
 
     public static boolean hasOutputCapacity(ItemStack[] contents, List<ItemStack> outputs, boolean requireEmpty) {
