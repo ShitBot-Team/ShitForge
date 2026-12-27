@@ -1,0 +1,68 @@
+# Compiled output and build artifacts
+target/
+build/
+out/
+bin/
+*.class
+*.jar
+*.war
+*.ear
+*.nar
+*.zip
+*.tar.gz
+*.rar
+
+# Maven
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+dependency-reduced-pom.xml
+buildNumber.properties
+.mvn/timing.properties
+.mvn/wrapper/maven-wrapper.jar
+
+# Gradle (in case added locally)
+.gradle/
+gradle-app.setting
+!gradle-wrapper.jar
+
+# IDE / Editors
+.idea/
+*.iml
+*.ipr
+*.iws
+.project
+.classpath
+.settings/
+.factorypath
+.vscode/
+*.swp
+*.swo
+*~
+
+# Logs & crash reports
+*.log
+hs_err_pid*
+replay_pid*
+
+# OS files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+Desktop.ini
+
+# Local server / plugin runtime artifacts
+plugins/
+backups/
+logs/
+libs/
+run/
+test-server/
+*.db
+*.sqlite
