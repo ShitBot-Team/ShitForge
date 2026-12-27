@@ -64,6 +64,16 @@ public final class MythicMobs5Provider implements ItemProvider {
         };
     }
 
+    @Override
+    public void refresh() {
+        initialized = false;
+        inst = null;
+        getItemManager = null;
+        getItemStack = null;
+        isMythicItem = null;
+        getMythicTypeFromItem = null;
+    }
+
     private Object itemManager() {
         Object mythic = ReflectUtil.invoke(inst, null);
         return mythic == null ? null : ReflectUtil.invoke(getItemManager, mythic);

@@ -52,4 +52,12 @@ public class MaterialCompatTest {
         assertFalse(MaterialCompat.resolve("NOT_A_REAL_MATERIAL_XYZ").isValid());
         assertNotNull(MaterialCompat.unavailableMaterial());
     }
+
+    @Test
+    public void withLegacyDataAppendsOnlyWhenSuffixMissing() {
+        assertEquals("STAINED_GLASS_PANE:7", MaterialCompat.withLegacyData("STAINED_GLASS_PANE", 7));
+        assertEquals("STAINED_GLASS_PANE:15", MaterialCompat.withLegacyData("STAINED_GLASS_PANE:15", 7));
+        assertEquals("WOOL:0", MaterialCompat.withLegacyData("WOOL", -1));
+        assertEquals("WOOL:" + Short.MAX_VALUE, MaterialCompat.withLegacyData("WOOL", 99999));
+    }
 }

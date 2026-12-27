@@ -74,6 +74,17 @@ public final class MmoItemsProvider implements ItemProvider {
         };
     }
 
+    @Override
+    public void refresh() {
+        initialized = false;
+        pluginField = null;
+        getItem = null;
+        nbtGet = null;
+        nbtHasType = null;
+        nbtGetType = null;
+        nbtGetString = null;
+    }
+
     private void ensureInitialized() {
         if (initialized) return;
         initialized = true;

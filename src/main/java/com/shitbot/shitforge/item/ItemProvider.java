@@ -21,4 +21,6 @@ public interface ItemProvider {
     default ItemMatcher prepareMatcher(String id) {
         return stack -> matches(stack, id);
     }
+
+    default void refresh() {}
 }

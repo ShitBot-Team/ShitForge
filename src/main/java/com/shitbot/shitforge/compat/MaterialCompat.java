@@ -56,6 +56,20 @@ public final class MaterialCompat {
         return previous == null ? resolved : previous;
     }
 
+    /**
+     * Appends ":data" to a vanilla material name when no numeric suffix is already present,
+     * allowing separate YAML "data:" fields to resolve to flattened 1.13+ materials.
+     */
+    public static String withLegacyData(String raw, int data) {
+        if (raw == null) return "";
+        String trimmed = raw.trim();
+        int colon = trimmed.lastIndexOf(':');
+        if (colon > 0 && colon < trimmed.length() - 1 && parseShort(trimmed.substring(colon + 1)) != null) {
+            return trimmed;
+        }
+        return trimmed + ":" + Math.max(0, Math.min(Short.MAX_VALUE, data));
+    }
+
     @SuppressWarnings("deprecation")
     public static ItemStack createStack(ResolvedMaterial resolved, int amount) {
         if (resolved == null || resolved.material == null || resolved.material == Material.AIR) return null;
@@ -279,6 +293,11 @@ public final class MaterialCompat {
         map.put("HARD_CLAY", "TERRACOTTA");
         map.put("LONG_GRASS:1", "SHORT_GRASS");
         map.put("SIGN", "OAK_SIGN");
+        map.put("MELON", "MELON_SLICE");
+        map.put("SPECKLED_MELON", "GLISTERING_MELON_SLICE");
+        map.put("SMOOTH_BRICK", "STONE_BRICKS");
+        map.put("YELLOW_FLOWER", "DANDELION");
+        map.put("RED_ROSE", "POPPY");
         return map;
     }
 
@@ -319,6 +338,11 @@ public final class MaterialCompat {
         putLegacy(map, "STONE_SHOVEL", "STONE_SPADE", null);
         putLegacy(map, "TERRACOTTA", "HARD_CLAY", null);
         putLegacy(map, "OAK_SIGN", "SIGN", null);
+        putLegacy(map, "MELON_SLICE", "MELON", null);
+        putLegacy(map, "GLISTERING_MELON_SLICE", "SPECKLED_MELON", null);
+        putLegacy(map, "STONE_BRICKS", "SMOOTH_BRICK", null);
+        putLegacy(map, "DANDELION", "YELLOW_FLOWER", null);
+        putLegacy(map, "POPPY", "RED_ROSE", null);
         return map;
     }
 

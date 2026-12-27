@@ -52,6 +52,9 @@ public final class ItemService {
         if (!providers.containsKey("itemsadder")) {
             registerIfPresent("ItemsAdder", "dev.lone.itemsadder.api.CustomStack", ItemsAdderProvider::new);
         }
+        for (ItemProvider provider : providers.values()) {
+            provider.refresh();
+        }
     }
 
     public Map<String, ItemProvider> providers() {

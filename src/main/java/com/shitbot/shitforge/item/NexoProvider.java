@@ -59,6 +59,14 @@ public final class NexoProvider implements ItemProvider {
         };
     }
 
+    @Override
+    public void refresh() {
+        initialized = false;
+        itemFromId = null;
+        idFromItem = null;
+        builderBuild = null;
+    }
+
     private void ensureInitialized() {
         if (initialized) return;
         initialized = true;

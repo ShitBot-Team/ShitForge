@@ -71,6 +71,16 @@ public final class CraftEngineProvider implements ItemProvider {
         };
     }
 
+    @Override
+    public void refresh() {
+        initialized = false;
+        byId = null;
+        getCustomItemId = null;
+        buildBukkitItemPlayer = null;
+        buildBukkitItemEmpty = null;
+        keyAsString = null;
+    }
+
     private void ensureInitialized() {
         if (initialized) return;
         initialized = true;

@@ -59,6 +59,14 @@ public final class OraxenProvider implements ItemProvider {
         };
     }
 
+    @Override
+    public void refresh() {
+        initialized = false;
+        getItemById = null;
+        getIdByItem = null;
+        builderBuild = null;
+    }
+
     private void ensureInitialized() {
         if (initialized) return;
         initialized = true;

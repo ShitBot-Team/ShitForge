@@ -61,6 +61,14 @@ public final class SxItemProvider implements ItemProvider {
         };
     }
 
+    @Override
+    public void refresh() {
+        initialized = false;
+        getItemManager = null;
+        getItem = null;
+        getItemKey = null;
+    }
+
     private void ensureInitialized() {
         if (initialized) return;
         initialized = true;
