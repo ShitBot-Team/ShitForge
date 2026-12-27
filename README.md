@@ -46,6 +46,7 @@
 /forge                    打开第一层锻造台
 /forge open [配方ID]      打开主界面或指定配方
 /forge reload             异步重载配置（管理员）
+/forge check              异步校验配方、GUI 槽位、物品 ID 与经济状态（管理员）
 /forge debug              识别手中物品匹配的配方物品库 ID（管理员）
 /forge providers          查看当前版本与各插件适配状态（管理员）
 /forge1 .. /forgeN        动态生成的固定页入口（别名 dz1 .. dzN）

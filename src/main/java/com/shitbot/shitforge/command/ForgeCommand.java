@@ -3,6 +3,7 @@ package com.shitbot.shitforge.command;
 import com.shitbot.shitforge.ShitForgePlugin;
 import com.shitbot.shitforge.compat.InventoryCompat;
 import com.shitbot.shitforge.compat.VersionUtil;
+import com.shitbot.shitforge.config.ConfigValidator;
 import com.shitbot.shitforge.economy.EconomyProvider;
 import com.shitbot.shitforge.economy.EconomyService;
 import com.shitbot.shitforge.gui.GuiService;
@@ -29,7 +30,7 @@ import java.util.Map;
 import java.util.Set;
 
 public final class ForgeCommand implements CommandExecutor, TabCompleter {
-    private static final List<String> SUBCOMMANDS = Arrays.asList("open", "reload", "debug", "providers");
+    private static final List<String> SUBCOMMANDS = Arrays.asList("open", "reload", "check", "debug", "providers");
 
     private final ShitForgePlugin plugin;
     private final GuiService gui;
@@ -57,12 +58,19 @@ public final class ForgeCommand implements CommandExecutor, TabCompleter {
                 }
                 plugin.reloadAll(sender);
                 return true;
+            case "check":
+                if (!sender.hasPermission("shitforge.admin")) {
+                    plugin.sendMessage(sender, "no-permission", Collections.emptyMap());
+                    return true;
+                }
+                ConfigValidator.runCheck(plugin, sender);
+                return true;
             case "debug":
                 return handleDebug(sender);
             case "providers":
                 return handleProviders(sender);
             default:
-                sender.sendMessage("/" + label + " | open [配方ID] | reload | debug | providers");
+                sender.sendMessage("/" + label + " | open [配方ID] | reload | check | debug | providers");
                 return true;
         }
     }
