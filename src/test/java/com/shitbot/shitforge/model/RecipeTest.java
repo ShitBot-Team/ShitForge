@@ -62,11 +62,13 @@ public class RecipeTest {
 
         assertEquals(150.0, recipe.getMoney(), 0.0001);
         assertEquals(50.0, recipe.getPoints(), 0.0001);
-        assertEquals(6, recipe.getCosts().size());
-        assertEquals("coinsengine:gems", recipe.getCosts().get(4).key());
-        assertEquals(15.0, recipe.getCosts().get(4).getAmount(), 0.0001);
-        assertEquals("coinsengine:gems", recipe.getCosts().get(5).key());
-        assertEquals(5.0, recipe.getCosts().get(5).getAmount(), 0.0001);
+        assertEquals(3, recipe.getCosts().size());
+        assertEquals("vault", recipe.getCosts().get(0).key());
+        assertEquals(150.0, recipe.getCosts().get(0).getAmount(), 0.0001);
+        assertEquals("playerpoints", recipe.getCosts().get(1).key());
+        assertEquals(50.0, recipe.getCosts().get(1).getAmount(), 0.0001);
+        assertEquals("coinsengine:gems", recipe.getCosts().get(2).key());
+        assertEquals(20.0, recipe.getCosts().get(2).getAmount(), 0.0001);
         assertEquals("", recipe.getPermission());
         assertEquals("ring.yml", recipe.getGuiFile());
         assertEquals("", recipe.getSuccessSound());

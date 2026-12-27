@@ -39,18 +39,21 @@ public final class Recipe {
         this.output = output;
         this.outputAmount = Math.max(1, outputAmount);
 
-        List<CurrencyCost> cleanCosts = new ArrayList<>();
+        Map<String, CurrencyCost> mergedCosts = new LinkedHashMap<>();
         double vaultMoney = 0D;
         double playerPoints = 0D;
         if (costs != null) {
             for (CurrencyCost cost : costs) {
                 if (cost == null || cost.getAmount() <= 0D) continue;
-                cleanCosts.add(cost);
+                String key = cost.key();
+                CurrencyCost prev = mergedCosts.get(key);
+                double total = prev == null ? cost.getAmount() : prev.getAmount() + cost.getAmount();
+                mergedCosts.put(key, new CurrencyCost(cost.getProvider(), cost.getCurrencyId(), total));
                 if ("vault".equals(cost.getProvider())) vaultMoney += cost.getAmount();
                 else if ("playerpoints".equals(cost.getProvider())) playerPoints += cost.getAmount();
             }
         }
-        this.costs = Collections.unmodifiableList(cleanCosts);
+        this.costs = Collections.unmodifiableList(new ArrayList<>(mergedCosts.values()));
         this.money = vaultMoney;
         this.points = playerPoints;
 

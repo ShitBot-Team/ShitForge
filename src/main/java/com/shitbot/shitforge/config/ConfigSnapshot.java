@@ -121,7 +121,11 @@ public final class ConfigSnapshot {
 
     public YamlConfiguration getRecipeGui(Recipe recipe) {
         if (recipe == null) return EMPTY_GUI;
-        YamlConfiguration gui = recipeGuis.get(recipe.getGuiFile());
+        String file = recipe.getGuiFile();
+        YamlConfiguration gui = recipeGuis.get(file);
+        if (gui == null && file != null && !file.toLowerCase(java.util.Locale.ROOT).endsWith(".yml")) {
+            gui = recipeGuis.get(file + ".yml");
+        }
         return gui == null ? EMPTY_GUI : gui;
     }
 
