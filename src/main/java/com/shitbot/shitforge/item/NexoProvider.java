@@ -67,12 +67,13 @@ public final class NexoProvider implements ItemProvider {
         builderBuild = null;
     }
 
-    private void ensureInitialized() {
+    private synchronized void ensureInitialized() {
         if (initialized) return;
-        initialized = true;
         Class<?> api = ReflectUtil.findClass("com.nexomc.nexo.api.NexoItems");
-        if (api == null) return;
-        itemFromId = ReflectUtil.findMethod(api, "itemFromId", String.class);
-        idFromItem = ReflectUtil.findMethod(api, "idFromItem", ItemStack.class);
+        if (api != null) {
+            itemFromId = ReflectUtil.findMethod(api, "itemFromId", String.class);
+            idFromItem = ReflectUtil.findMethod(api, "idFromItem", ItemStack.class);
+        }
+        initialized = true;
     }
 }

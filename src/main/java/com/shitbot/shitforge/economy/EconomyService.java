@@ -22,7 +22,8 @@ import java.util.Map;
  */
 public final class EconomyService implements Listener {
     private static final String VAULT_ECONOMY_CLASS = "net.milkbowl.vault.economy.Economy";
-    private final Map<String, EconomyProvider> providers = new LinkedHashMap<>();
+    // Copy-on-write snapshot map so Folia region threads can read without locking or CME.
+    private volatile Map<String, EconomyProvider> providers = Collections.emptyMap();
 
     public EconomyService() {
         registerIfPresent("Vault", "net.milkbowl.vault.economy.Economy", VaultEconomyProvider::new);
@@ -30,11 +31,14 @@ public final class EconomyService implements Listener {
         register(new CoinsEngineProvider());
     }
 
-    public void register(EconomyProvider provider) {
-        if (provider != null) providers.put(provider.key().toLowerCase(Locale.ROOT), provider);
+    public synchronized void register(EconomyProvider provider) {
+        if (provider == null) return;
+        Map<String, EconomyProvider> copy = new LinkedHashMap<>(providers);
+        copy.put(provider.key().toLowerCase(Locale.ROOT), provider);
+        providers = Collections.unmodifiableMap(copy);
     }
 
-    public void refresh() {
+    public synchronized void refresh() {
         if (!providers.containsKey("vault")) {
             registerIfPresent("Vault", VAULT_ECONOMY_CLASS, VaultEconomyProvider::new);
         }
@@ -75,7 +79,7 @@ public final class EconomyService implements Listener {
     }
 
     public Map<String, EconomyProvider> providers() {
-        return Collections.unmodifiableMap(providers);
+        return providers;
     }
 
     public EconomyProvider provider(String key) {

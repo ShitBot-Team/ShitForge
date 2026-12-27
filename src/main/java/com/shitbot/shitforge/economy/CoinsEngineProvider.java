@@ -84,9 +84,8 @@ public final class CoinsEngineProvider implements EconomyProvider {
         return ReflectUtil.invoke(getCurrency, null, currencyId);
     }
 
-    private void ensureInitialized() {
+    private synchronized void ensureInitialized() {
         if (initialized) return;
-        initialized = true;
         Class<?> apiClass = ReflectUtil.findClass("su.nightexpress.coinsengine.api.CoinsEngineAPI");
         Class<?> currencyClass = ReflectUtil.findClass("su.nightexpress.coinsengine.api.currency.Currency");
         if (apiClass == null || currencyClass == null) {
@@ -95,6 +94,7 @@ public final class CoinsEngineProvider implements EconomyProvider {
             addBalance = null;
             removeBalance = null;
             formatCurrency = null;
+            initialized = true;
             return;
         }
         getCurrency = ReflectUtil.findMethod(apiClass, "getCurrency", String.class);
@@ -102,5 +102,6 @@ public final class CoinsEngineProvider implements EconomyProvider {
         addBalance = ReflectUtil.findMethod(apiClass, "addBalance", Player.class, currencyClass, double.class);
         removeBalance = ReflectUtil.findMethod(apiClass, "removeBalance", Player.class, currencyClass, double.class);
         formatCurrency = ReflectUtil.findMethod(currencyClass, "format", double.class);
+        initialized = true;
     }
 }

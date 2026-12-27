@@ -26,7 +26,8 @@ import java.util.Set;
  * Detects plugin versions dynamically (e.g. MythicMobs 5 vs 4) and only instantiates active bridges.
  */
 public final class ItemService {
-    private final Map<String, ItemProvider> providers = new LinkedHashMap<>();
+    // Copy-on-write snapshot map so Folia region threads can read without locking or CME.
+    private volatile Map<String, ItemProvider> providers = Collections.emptyMap();
 
     public ItemService() {
         register(new VanillaItemProvider());
@@ -40,11 +41,14 @@ public final class ItemService {
         register(new MmoItemsProvider());
     }
 
-    public void register(ItemProvider provider) {
-        if (provider != null) providers.put(provider.key().toLowerCase(Locale.ROOT), provider);
+    public synchronized void register(ItemProvider provider) {
+        if (provider == null) return;
+        Map<String, ItemProvider> copy = new LinkedHashMap<>(providers);
+        copy.put(provider.key().toLowerCase(Locale.ROOT), provider);
+        providers = Collections.unmodifiableMap(copy);
     }
 
-    public void refreshHooks() {
+    public synchronized void refreshHooks() {
         if (!providers.containsKey("mythicmobs")) registerMythicMobs();
         if (!providers.containsKey("neigeitems")) {
             registerIfPresent("NeigeItems", "pers.neige.neigeitems.manager.ItemManager", NeigeItemsProvider::new);
@@ -58,7 +62,7 @@ public final class ItemService {
     }
 
     public Map<String, ItemProvider> providers() {
-        return Collections.unmodifiableMap(providers);
+        return providers;
     }
 
     public ItemProvider provider(ItemRef ref) {

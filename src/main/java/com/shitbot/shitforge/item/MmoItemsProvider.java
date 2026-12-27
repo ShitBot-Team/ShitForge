@@ -85,18 +85,19 @@ public final class MmoItemsProvider implements ItemProvider {
         nbtGetString = null;
     }
 
-    private void ensureInitialized() {
+    private synchronized void ensureInitialized() {
         if (initialized) return;
-        initialized = true;
         Class<?> mmoClass = ReflectUtil.findClass("net.Indyuce.mmoitems.MMOItems");
         Class<?> nbtClass = ReflectUtil.findClass("io.lumine.mythic.lib.api.item.NBTItem");
-        if (mmoClass == null || nbtClass == null) return;
-        pluginField = ReflectUtil.findDeclaredField(mmoClass, "plugin");
-        getItem = ReflectUtil.findMethod(mmoClass, "getItem", String.class, String.class);
-        nbtGet = ReflectUtil.findMethod(nbtClass, "get", ItemStack.class);
-        nbtHasType = ReflectUtil.findMethod(nbtClass, "hasType");
-        nbtGetType = ReflectUtil.findMethod(nbtClass, "getType");
-        nbtGetString = ReflectUtil.findMethod(nbtClass, "getString", String.class);
+        if (mmoClass != null && nbtClass != null) {
+            pluginField = ReflectUtil.findDeclaredField(mmoClass, "plugin");
+            getItem = ReflectUtil.findMethod(mmoClass, "getItem", String.class, String.class);
+            nbtGet = ReflectUtil.findMethod(nbtClass, "get", ItemStack.class);
+            nbtHasType = ReflectUtil.findMethod(nbtClass, "hasType");
+            nbtGetType = ReflectUtil.findMethod(nbtClass, "getType");
+            nbtGetString = ReflectUtil.findMethod(nbtClass, "getString", String.class);
+        }
+        initialized = true;
     }
 
     private static ParsedMmoId parseId(String raw) {

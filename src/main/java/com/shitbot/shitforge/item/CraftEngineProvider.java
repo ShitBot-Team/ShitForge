@@ -81,12 +81,13 @@ public final class CraftEngineProvider implements ItemProvider {
         keyAsString = null;
     }
 
-    private void ensureInitialized() {
+    private synchronized void ensureInitialized() {
         if (initialized) return;
-        initialized = true;
         Class<?> api = ReflectUtil.findClass("net.momirealms.craftengine.bukkit.api.CraftEngineItems");
-        if (api == null) return;
-        byId = ReflectUtil.findMethod(api, "byId", String.class);
-        getCustomItemId = ReflectUtil.findMethod(api, "getCustomItemId", ItemStack.class);
+        if (api != null) {
+            byId = ReflectUtil.findMethod(api, "byId", String.class);
+            getCustomItemId = ReflectUtil.findMethod(api, "getCustomItemId", ItemStack.class);
+        }
+        initialized = true;
     }
 }

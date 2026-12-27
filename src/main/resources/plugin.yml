@@ -2,6 +2,7 @@ name: ShitForge
 main: com.shitbot.shitforge.ShitForgePlugin
 version: ${project.version}
 api-version: '1.13'
+folia-supported: true
 author: ShitBot-Team
 description: 轻量跨版本 (1.7.10-26.3) RPG 锻造插件
 softdepend:
@@ -22,7 +23,7 @@ commands:
   forge:
     description: ShitForge 锻造主命令
     aliases: [dz, duanzao, shitforge]
-    usage: /forge [open|reload|debug|providers]
+    usage: /forge [open|reload|check|debug|providers]
 permissions:
   shitforge.use:
     description: 允许使用锻造界面

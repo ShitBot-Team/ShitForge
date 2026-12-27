@@ -7,8 +7,9 @@ import org.bukkit.Bukkit;
  */
 public final class VersionUtil {
     private static final int[] VERSION = detectRuntimeVersion();
+    // Paper 1.20+ also bundles GlobalRegionScheduler; RegionizedServer is exclusive to Folia.
     private static final boolean FOLIA =
-            ReflectUtil.findClass("io.papermc.paper.threadedregions.scheduler.GlobalRegionScheduler") != null;
+            ReflectUtil.findClass("io.papermc.paper.threadedregions.RegionizedServer") != null;
 
     private VersionUtil() {}
 

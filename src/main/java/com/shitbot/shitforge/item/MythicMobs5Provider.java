@@ -79,18 +79,24 @@ public final class MythicMobs5Provider implements ItemProvider {
         return mythic == null ? null : ReflectUtil.invoke(getItemManager, mythic);
     }
 
-    private void ensureInitialized() {
+    private synchronized void ensureInitialized() {
         if (initialized) return;
-        initialized = true;
         Class<?> main = ReflectUtil.findClass("io.lumine.mythic.bukkit.MythicBukkit");
-        if (main == null) return;
+        if (main == null) {
+            initialized = true;
+            return;
+        }
         inst = ReflectUtil.findMethod(main, "inst");
         getItemManager = ReflectUtil.findMethod(main, "getItemManager");
         Object manager = itemManager();
-        if (manager == null) return;
+        if (manager == null) {
+            initialized = true;
+            return;
+        }
         Class<?> mgrClass = manager.getClass();
         getItemStack = ReflectUtil.findMethod(mgrClass, "getItemStack", String.class);
         isMythicItem = ReflectUtil.findMethod(mgrClass, "isMythicItem", ItemStack.class);
         getMythicTypeFromItem = ReflectUtil.findMethod(mgrClass, "getMythicTypeFromItem", ItemStack.class);
+        initialized = true;
     }
 }

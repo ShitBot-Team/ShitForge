@@ -2,7 +2,9 @@ package com.shitbot.shitforge.compat;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Server;
+import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 
 import java.lang.reflect.Method;
@@ -10,15 +12,19 @@ import java.util.function.Consumer;
 
 /**
  * Unified task dispatcher for Bukkit/Spigot/Paper (1.7.10-26.3) and Folia.
- * Uses direct BukkitScheduler API when not running on Folia, and cached reflection on Folia.
+ * Uses direct BukkitScheduler API on non-Folia servers and cached reflection on Folia.
  */
 public final class SchedulerAdapter {
+    private static final Runnable NO_OP = () -> {};
+
     private final Plugin plugin;
     private final boolean folia;
     private final Object asyncScheduler;
     private final Method asyncRunNow;
+    private final Method asyncCancelTasks;
     private final Object globalScheduler;
     private final Method globalExecute;
+    private final Method globalCancelTasks;
     private final Method entityGetScheduler;
     private final Method entityRun;
     private final Method isGlobalTickThread;
@@ -34,12 +40,18 @@ public final class SchedulerAdapter {
             this.asyncRunNow = this.asyncScheduler == null
                     ? null
                     : ReflectUtil.findMethod(this.asyncScheduler.getClass(), "runNow", Plugin.class, Consumer.class);
+            this.asyncCancelTasks = this.asyncScheduler == null
+                    ? null
+                    : ReflectUtil.findMethod(this.asyncScheduler.getClass(), "cancelTasks", Plugin.class);
 
             Method getGlobal = ReflectUtil.findMethod(server.getClass(), "getGlobalRegionScheduler");
             this.globalScheduler = ReflectUtil.invoke(getGlobal, server);
             this.globalExecute = this.globalScheduler == null
                     ? null
                     : ReflectUtil.findMethod(this.globalScheduler.getClass(), "execute", Plugin.class, Runnable.class);
+            this.globalCancelTasks = this.globalScheduler == null
+                    ? null
+                    : ReflectUtil.findMethod(this.globalScheduler.getClass(), "cancelTasks", Plugin.class);
 
             this.entityGetScheduler = ReflectUtil.findMethod(Entity.class, "getScheduler");
             Class<?> entitySchedulerClass = ReflectUtil.findClass("io.papermc.paper.threadedregions.scheduler.EntityScheduler");
@@ -52,8 +64,10 @@ public final class SchedulerAdapter {
         } else {
             this.asyncScheduler = null;
             this.asyncRunNow = null;
+            this.asyncCancelTasks = null;
             this.globalScheduler = null;
             this.globalExecute = null;
+            this.globalCancelTasks = null;
             this.entityGetScheduler = null;
             this.entityRun = null;
             this.isGlobalTickThread = null;
@@ -100,20 +114,52 @@ public final class SchedulerAdapter {
             Object scheduler = ReflectUtil.invoke(entityGetScheduler, entity);
             if (scheduler != null) {
                 Consumer<Object> consumer = ignored -> task.run();
-                ReflectUtil.invoke(entityRun, scheduler, plugin, consumer, null);
+                ReflectUtil.invoke(entityRun, scheduler, plugin, consumer, NO_OP);
                 return;
             }
         }
         runGlobal(task);
     }
 
+    /**
+     * Dispatches feedback on the sender's owning region thread (EntityScheduler for online players,
+     * GlobalRegionScheduler/main thread for console or non-entity senders).
+     */
+    public void runSender(CommandSender sender, Runnable task) {
+        if (sender == null || task == null) return;
+        if (sender instanceof Player) {
+            Player player = (Player) sender;
+            if (!player.isOnline()) return;
+            runEntity(player, () -> {
+                if (player.isOnline()) task.run();
+            });
+            return;
+        }
+        if (sender instanceof Entity) {
+            runEntity((Entity) sender, task);
+            return;
+        }
+        runGlobal(task);
+    }
+
+    public void cancelAll() {
+        if (folia) {
+            if (asyncScheduler != null && asyncCancelTasks != null) {
+                ReflectUtil.invoke(asyncCancelTasks, asyncScheduler, plugin);
+            }
+            if (globalScheduler != null && globalCancelTasks != null) {
+                ReflectUtil.invoke(globalCancelTasks, globalScheduler, plugin);
+            }
+            return;
+        }
+        Bukkit.getScheduler().cancelTasks(plugin);
+    }
+
     private boolean isGlobalThread() {
-        Object result = ReflectUtil.invoke(isGlobalTickThread, null);
-        return Boolean.TRUE.equals(result);
+        return Boolean.TRUE.equals(ReflectUtil.invoke(isGlobalTickThread, null));
     }
 
     private boolean isOwnedByCurrentRegion(Entity entity) {
-        Object result = ReflectUtil.invoke(isOwnedByEntity, null, entity);
-        return Boolean.TRUE.equals(result);
+        return Boolean.TRUE.equals(ReflectUtil.invoke(isOwnedByEntity, null, entity));
     }
 }

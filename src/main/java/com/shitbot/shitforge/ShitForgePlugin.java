@@ -79,6 +79,7 @@ public final class ShitForgePlugin extends JavaPlugin {
     public void onDisable() {
         if (pageCommandManager != null) pageCommandManager.unregisterAll();
         if (placeholderHook != null) placeholderHook.unregisterExpansion();
+        if (scheduler != null) scheduler.cancelAll();
         if (auditLogger != null) auditLogger.shutdown();
     }
 
@@ -108,7 +109,7 @@ public final class ShitForgePlugin extends JavaPlugin {
                 scheduler.runGlobal(() -> applyReload(loaded, sender));
             } catch (Throwable t) {
                 getLogger().severe("异步读取配置失败: " + t.getMessage());
-                scheduler.runGlobal(() -> sendMessage(sender, "reload-fail", Collections.emptyMap()));
+                scheduler.runSender(sender, () -> sendMessage(sender, "reload-fail", Collections.emptyMap()));
             }
         });
     }
@@ -119,10 +120,10 @@ public final class ShitForgePlugin extends JavaPlugin {
         itemService.refreshHooks();
         economyService.refresh();
         if (pageCommandManager != null) pageCommandManager.reload();
-        if (sender instanceof Player && !((Player) sender).isOnline()) return;
         Map<String, String> ph = new LinkedHashMap<>(2);
         ph.put("count", String.valueOf(loaded.getRecipesById().size()));
-        sendMessage(sender, "reload-ok", ph);
+        // Dispatch player feedback on their owning entity region thread (required on Folia).
+        scheduler.runSender(sender, () -> sendMessage(sender, "reload-ok", ph));
     }
 
     public void sendMessage(CommandSender sender, String key, Map<String, String> placeholders) {

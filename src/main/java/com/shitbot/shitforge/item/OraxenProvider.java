@@ -67,12 +67,13 @@ public final class OraxenProvider implements ItemProvider {
         builderBuild = null;
     }
 
-    private void ensureInitialized() {
+    private synchronized void ensureInitialized() {
         if (initialized) return;
-        initialized = true;
         Class<?> api = ReflectUtil.findClass("io.th0rgal.oraxen.api.OraxenItems");
-        if (api == null) return;
-        getItemById = ReflectUtil.findMethod(api, "getItemById", String.class);
-        getIdByItem = ReflectUtil.findMethod(api, "getIdByItem", ItemStack.class);
+        if (api != null) {
+            getItemById = ReflectUtil.findMethod(api, "getItemById", String.class);
+            getIdByItem = ReflectUtil.findMethod(api, "getIdByItem", ItemStack.class);
+        }
+        initialized = true;
     }
 }

@@ -69,15 +69,17 @@ public final class SxItemProvider implements ItemProvider {
         getItemKey = null;
     }
 
-    private void ensureInitialized() {
+    private synchronized void ensureInitialized() {
         if (initialized) return;
-        initialized = true;
         Class<?> main = ReflectUtil.findClass("github.saukiya.sxitem.SXItem");
-        if (main == null) return;
-        getItemManager = ReflectUtil.findMethod(main, "getItemManager");
-        Object manager = ReflectUtil.invoke(getItemManager, null);
-        if (manager == null) return;
-        getItem = ReflectUtil.findMethod(manager.getClass(), "getItem", String.class, Player.class, Object[].class);
-        getItemKey = ReflectUtil.findMethod(manager.getClass(), "getItemKey", ItemStack.class);
+        if (main != null) {
+            getItemManager = ReflectUtil.findMethod(main, "getItemManager");
+            Object manager = ReflectUtil.invoke(getItemManager, null);
+            if (manager != null) {
+                getItem = ReflectUtil.findMethod(manager.getClass(), "getItem", String.class, Player.class, Object[].class);
+                getItemKey = ReflectUtil.findMethod(manager.getClass(), "getItemKey", ItemStack.class);
+            }
+        }
+        initialized = true;
     }
 }
