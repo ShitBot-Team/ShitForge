@@ -119,6 +119,7 @@ public final class ShitForgePlugin extends JavaPlugin {
         itemService.refreshHooks();
         economyService.refresh();
         if (pageCommandManager != null) pageCommandManager.reload();
+        if (sender instanceof Player && !((Player) sender).isOnline()) return;
         Map<String, String> ph = new LinkedHashMap<>(2);
         ph.put("count", String.valueOf(loaded.getRecipesById().size()));
         sendMessage(sender, "reload-ok", ph);

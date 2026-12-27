@@ -148,9 +148,20 @@ public final class ForgeCommand implements CommandExecutor, TabCompleter {
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
-        if (args.length == 1) return filter(SUBCOMMANDS, args[0]);
+        if (args.length == 1) {
+            List<String> allowed = sender.hasPermission("shitforge.admin")
+                    ? SUBCOMMANDS
+                    : Collections.singletonList("open");
+            return filter(allowed, args[0]);
+        }
         if (args.length == 2 && "open".equalsIgnoreCase(args[0])) {
-            return filter(new ArrayList<>(plugin.getSnapshot().getRecipesById().keySet()), args[1]);
+            List<String> visible = new ArrayList<>();
+            for (Recipe recipe : plugin.getSnapshot().getSortedRecipes()) {
+                if (recipe.getPermission().isEmpty() || sender.hasPermission(recipe.getPermission())) {
+                    visible.add(recipe.getId());
+                }
+            }
+            return filter(visible, args[1]);
         }
         return Collections.emptyList();
     }

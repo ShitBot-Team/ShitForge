@@ -2,6 +2,7 @@ package com.shitbot.shitforge.gui;
 
 import com.shitbot.shitforge.ShitForgePlugin;
 import com.shitbot.shitforge.compat.InventoryCompat;
+import com.shitbot.shitforge.compat.MaterialCompat;
 import com.shitbot.shitforge.config.ConfigSnapshot;
 import com.shitbot.shitforge.config.MergedConfig;
 import com.shitbot.shitforge.economy.EconomyService;
@@ -130,7 +131,7 @@ public final class GuiService {
         if (output == null) output = items.unavailableItem("产物不可用: " + recipe.getOutput());
         int outputSlot = validSlot(gui.getInt("output.slot", 13), size);
         List<String> outputAppend = expandLines(player, snapshot, gui.getStringList("output.append-lore"), ph);
-        output = items.style(output, null, null, outputAppend, null, null, ph);
+        output = items.style(output, null, null, outputAppend, null, null, null);
         if (outputSlot >= 0) {
             inventory.setItem(outputSlot, output);
             holder.getActions().remove(outputSlot);
@@ -153,22 +154,23 @@ public final class GuiService {
 
         ItemStack outputForName = ref.equals(recipe.getOutput()) ? generated : items.generate(player, recipe.getOutput(), 1);
         Map<String, String> ph = recipePlaceholders(player, recipe, snapshot, context, outputForName);
-        List<String> recipeLore = expandLines(player, snapshot, recipe.getDisplayAppendLore(), ph);
-        String displayName = applyPapi(player, snapshot, recipe.getDisplayName());
-        base = items.style(base, displayName, null, recipeLore, null, null, ph);
+        String displayName = formatRaw(player, snapshot, recipe.getDisplayName(), ph);
 
-        List<String> globalLore = new ArrayList<>();
-        for (String line : gui.getStringList("recipe-icon.append-lore")) {
+        List<String> recipeLore = expandLines(player, snapshot, recipe.getDisplayAppendLore(), ph);
+        List<String> globalTemplate = gui.getStringList("recipe-icon.append-lore");
+        List<String> combinedLore = new ArrayList<>(recipeLore.size() + globalTemplate.size() + recipe.getMaterials().size());
+        combinedLore.addAll(recipeLore);
+        for (String line : globalTemplate) {
             String trimmed = line == null ? "" : line.trim();
             if ("{materials}".equals(trimmed)) {
-                globalLore.addAll(buildMaterialLines(player, recipe, gui, snapshot, ph, context));
+                combinedLore.addAll(buildMaterialLines(player, recipe, gui, snapshot, ph, context));
             } else if ("{currencies}".equals(trimmed)) {
-                globalLore.addAll(buildCurrencyLines(recipe, gui, context));
+                combinedLore.addAll(buildCurrencyLines(recipe, gui, context));
             } else {
-                globalLore.add(applyPapi(player, snapshot, PlaceholderUtil.apply(line, ph)));
+                combinedLore.add(applyPapi(player, snapshot, PlaceholderUtil.apply(line, ph)));
             }
         }
-        return items.style(base, null, null, globalLore, null, null, ph);
+        return items.style(base, displayName, null, combinedLore, null, null, null);
     }
 
     private List<String> buildMaterialLines(Player player, Recipe recipe, YamlConfiguration gui,
@@ -190,7 +192,7 @@ public final class GuiService {
             ph.put("owned", showOwned ? String.valueOf(owned) : "?");
             ph.put("missing", showOwned ? String.valueOf(Math.max(0, material.getAmount() - owned)) : "?");
             ph.put("status", showOwned ? (owned >= material.getAmount() ? enough : missing) : "&7•");
-            ph.put("material_name", materialDisplayName(player, material, null));
+            ph.put("material_name", context.materialName(material, null));
             lines.add(applyPapi(player, snapshot, PlaceholderUtil.apply(format, ph)));
         }
         return lines;
@@ -233,13 +235,13 @@ public final class GuiService {
             ph.put("required", String.valueOf(material.getAmount()));
             ph.put("owned", String.valueOf(owned));
             ph.put("missing", String.valueOf(Math.max(0, material.getAmount() - owned)));
-            ph.put("material_name", materialDisplayName(player, material, stack));
+            ph.put("material_name", context.materialName(material, stack));
             ph.put("material-status", gui.getString(owned >= material.getAmount() ? "materials.enough" : "materials.missing",
                     owned >= material.getAmount() ? "&a✔ 材料足够" : "&c✘ 材料不足"));
 
             if (stack == null) stack = items.unavailableItem("材料不可用: " + material.getItem());
             List<String> append = expandLines(player, snapshot, gui.getStringList("materials.append-lore"), ph);
-            stack = items.style(stack, null, null, append, null, null, ph);
+            stack = items.style(stack, null, null, append, null, null, null);
             int slot = slots.get(i);
             inventory.setItem(slot, stack);
             holder.getActions().remove(slot);
@@ -289,14 +291,6 @@ public final class GuiService {
         return ph;
     }
 
-    private String materialDisplayName(Player player, RecipeMaterial material, ItemStack generated) {
-        if (material.getDisplayName() != null && !material.getDisplayName().isEmpty()) {
-            return ColorUtil.color(material.getDisplayName());
-        }
-        ItemStack stack = generated != null ? generated : items.generate(player, material.getItem(), 1);
-        return stack == null ? material.getItem().toString() : ColorUtil.plainItemName(stack);
-    }
-
     private void renderMainCustomItems(Player player, Inventory inventory, MainGuiHolder holder,
                                        YamlConfiguration gui, ConfigSnapshot snapshot, Map<String, String> ph) {
         ConfigurationSection section = gui.getConfigurationSection("custom-items");
@@ -308,7 +302,7 @@ public final class GuiService {
             String action = gui.getString(path + ".action", "none");
             for (int slot : snapshot.parseSlots(gui.getString(path + ".slots", ""), inventory.getSize())) {
                 inventory.setItem(slot, stack);
-                holder.getActions().put(slot, action);
+                putAction(holder.getActions(), slot, action);
             }
         }
     }
@@ -320,7 +314,7 @@ public final class GuiService {
         if (slot < 0) return;
         ItemStack stack = buildConfigItem(player, gui, path, snapshot, ph);
         if (stack != null) inventory.setItem(slot, stack);
-        holder.getActions().put(slot, gui.getString(path + ".action", "none"));
+        putAction(holder.getActions(), slot, gui.getString(path + ".action", "none"));
     }
 
     private void renderMergedCustomItems(Player player, Inventory inventory, RecipeGuiHolder holder,
@@ -332,7 +326,7 @@ public final class GuiService {
             String action = gui.getString(path + ".action", "none");
             for (int slot : snapshot.parseSlots(gui.getString(path + ".slots", ""), inventory.getSize())) {
                 inventory.setItem(slot, stack);
-                holder.getActions().put(slot, action);
+                putAction(holder.getActions(), slot, action);
             }
         }
     }
@@ -344,35 +338,57 @@ public final class GuiService {
         if (slot < 0) return;
         ItemStack stack = buildMergedItem(player, gui, path, snapshot, ph);
         if (stack != null) inventory.setItem(slot, stack);
-        holder.getActions().put(slot, gui.getString(path + ".action", defaultAction));
+        putAction(holder.getActions(), slot, gui.getString(path + ".action", defaultAction));
     }
 
     private ItemStack buildConfigItem(Player player, YamlConfiguration gui, String path,
                                       ConfigSnapshot snapshot, Map<String, String> ph) {
         ItemRef ref = snapshot.parseItemRef(gui.getString(path + ".item", "minecraft:PAPER"));
+        Integer legacyData = gui.contains(path + ".data") ? gui.getInt(path + ".data")
+                : (gui.contains(path + ".durability") ? gui.getInt(path + ".durability") : null);
+        // Apply separate YAML data: to vanilla refs before resolve() so 1.13+ picks flattened color materials.
+        if (legacyData != null && ref != null && "vanilla".equals(ref.getProvider())) {
+            ref = new ItemRef("vanilla", MaterialCompat.withLegacyData(ref.getId(), legacyData));
+            legacyData = null;
+        }
         ItemStack base = items.generate(player, ref, 1);
         if (base == null) base = items.unavailableItem("GUI 物品不可用: " + ref);
         List<String> replace = gui.contains(path + ".lore") ? expandLines(player, snapshot, gui.getStringList(path + ".lore"), ph) : null;
         List<String> append = gui.contains(path + ".append-lore") ? expandLines(player, snapshot, gui.getStringList(path + ".append-lore"), ph) : null;
         Integer model = gui.contains(path + ".custom-model-data") ? gui.getInt(path + ".custom-model-data") : null;
-        Integer legacyData = gui.contains(path + ".data") ? gui.getInt(path + ".data")
-                : (gui.contains(path + ".durability") ? gui.getInt(path + ".durability") : null);
-        String name = applyPapi(player, snapshot, gui.getString(path + ".name"));
-        return items.style(base, name, replace, append, model, legacyData, ph);
+        String name = formatRaw(player, snapshot, gui.getString(path + ".name"), ph);
+        return items.style(base, name, replace, append, model, legacyData, null);
     }
 
     private ItemStack buildMergedItem(Player player, MergedConfig gui, String path,
                                       ConfigSnapshot snapshot, Map<String, String> ph) {
         ItemRef ref = snapshot.parseItemRef(gui.getString(path + ".item", "minecraft:PAPER"));
+        Integer legacyData = gui.contains(path + ".data") ? gui.getInt(path + ".data", 0)
+                : (gui.contains(path + ".durability") ? gui.getInt(path + ".durability", 0) : null);
+        if (legacyData != null && ref != null && "vanilla".equals(ref.getProvider())) {
+            ref = new ItemRef("vanilla", MaterialCompat.withLegacyData(ref.getId(), legacyData));
+            legacyData = null;
+        }
         ItemStack base = items.generate(player, ref, 1);
         if (base == null) base = items.unavailableItem("GUI 物品不可用: " + ref);
         List<String> replace = gui.contains(path + ".lore") ? expandLines(player, snapshot, gui.getStringList(path + ".lore"), ph) : null;
         List<String> append = gui.contains(path + ".append-lore") ? expandLines(player, snapshot, gui.getStringList(path + ".append-lore"), ph) : null;
         Integer model = gui.contains(path + ".custom-model-data") ? gui.getInt(path + ".custom-model-data", 0) : null;
-        Integer legacyData = gui.contains(path + ".data") ? gui.getInt(path + ".data", 0)
-                : (gui.contains(path + ".durability") ? gui.getInt(path + ".durability", 0) : null);
-        String name = applyPapi(player, snapshot, gui.getString(path + ".name", null));
-        return items.style(base, name, replace, append, model, legacyData, ph);
+        String name = formatRaw(player, snapshot, gui.getString(path + ".name", null), ph);
+        return items.style(base, name, replace, append, model, legacyData, null);
+    }
+
+    private static void putAction(Map<Integer, String> actions, int slot, String action) {
+        if (action == null || action.isEmpty() || "none".equalsIgnoreCase(action)) {
+            actions.remove(slot);
+        } else {
+            actions.put(slot, action);
+        }
+    }
+
+    private String formatRaw(Player player, ConfigSnapshot snapshot, String raw, Map<String, String> ph) {
+        if (raw == null || raw.isEmpty()) return raw;
+        return applyPapi(player, snapshot, PlaceholderUtil.apply(raw, ph));
     }
 
     private List<String> expandLines(Player player, ConfigSnapshot snapshot, List<String> lines, Map<String, String> ph) {
@@ -407,6 +423,7 @@ public final class GuiService {
         private final Player player;
         private final ItemStack[] inventoryContents;
         private final Map<ItemRef, Integer> materialCounts = new HashMap<>(16);
+        private final Map<ItemRef, String> materialNames = new HashMap<>(16);
         private final Map<String, Double> currencyBalances = new HashMap<>(4);
         private final boolean showBalance;
         private final boolean showOwnedMaterials;
@@ -430,6 +447,19 @@ public final class GuiService {
             int value = items.count(inventoryContents, ref);
             materialCounts.put(ref, value);
             return value;
+        }
+
+        private String materialName(RecipeMaterial material, ItemStack generated) {
+            if (material.getDisplayName() != null && !material.getDisplayName().isEmpty()) {
+                return ColorUtil.color(material.getDisplayName());
+            }
+            ItemRef ref = material.getItem();
+            String cached = materialNames.get(ref);
+            if (cached != null) return cached;
+            ItemStack stack = generated != null ? generated : items.generate(player, ref, 1);
+            String resolved = stack == null ? ref.toString() : ColorUtil.plainItemName(stack);
+            materialNames.put(ref, resolved);
+            return resolved;
         }
 
         private double vaultBalance() {
