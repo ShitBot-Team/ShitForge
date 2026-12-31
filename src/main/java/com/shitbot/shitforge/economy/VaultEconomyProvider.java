@@ -6,6 +6,8 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.RegisteredServiceProvider;
 
+import java.util.Locale;
+
 /**
  * Direct Vault API provider (supports XConomy, EssentialsX, CMI, etc.).
  */
@@ -70,6 +72,6 @@ public final class VaultEconomyProvider implements EconomyProvider {
     @Override
     public String format(String currencyId, double amount) {
         Economy current = economy;
-        return current == null ? String.format("%.2f", amount) : current.format(amount);
+        return current == null ? String.format(Locale.ROOT, "%.2f", amount) : current.format(amount);
     }
 }

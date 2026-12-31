@@ -5,6 +5,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
 import java.lang.reflect.Method;
+import java.util.Locale;
 
 /**
  * Cached-reflection adapter for CoinsEngine / ExcellentEconomy
@@ -32,7 +33,7 @@ public final class CoinsEngineProvider implements EconomyProvider {
     }
 
     @Override
-    public void refresh() {
+    public synchronized void refresh() {
         initialized = false;
         ensureInitialized();
     }
@@ -53,8 +54,13 @@ public final class CoinsEngineProvider implements EconomyProvider {
         Object currency = resolveCurrency(currencyId);
         if (currency == null) return false;
         if (balance(player, currencyId) + 1.0E-9D < amount) return false;
-        ReflectUtil.invoke(removeBalance, null, player, currency, amount);
-        return true;
+        try {
+            ReflectUtil.invokeOrThrow(removeBalance, null, player, currency, amount);
+            return true;
+        } catch (Throwable t) {
+            // Never report success when CoinsEngine rejected or failed the withdrawal.
+            return false;
+        }
     }
 
     @Override
@@ -63,8 +69,12 @@ public final class CoinsEngineProvider implements EconomyProvider {
         if (!isAvailable() || player == null) return false;
         Object currency = resolveCurrency(currencyId);
         if (currency == null) return false;
-        ReflectUtil.invoke(addBalance, null, player, currency, amount);
-        return true;
+        try {
+            ReflectUtil.invokeOrThrow(addBalance, null, player, currency, amount);
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     @Override
@@ -76,7 +86,7 @@ public final class CoinsEngineProvider implements EconomyProvider {
                 if (formatted instanceof String) return (String) formatted;
             }
         }
-        return String.format("%.2f", amount);
+        return String.format(Locale.ROOT, "%.2f", amount);
     }
 
     private Object resolveCurrency(String currencyId) {

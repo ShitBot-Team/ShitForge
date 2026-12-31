@@ -137,7 +137,7 @@ public final class EconomyService implements Listener {
 
     public String format(String providerKey, String currencyId, double value) {
         EconomyProvider provider = provider(providerKey);
-        if (provider == null) return String.format("%.2f", value);
+        if (provider == null) return String.format(Locale.ROOT, "%.2f", value);
         return provider.format(currencyId, value);
     }
 
