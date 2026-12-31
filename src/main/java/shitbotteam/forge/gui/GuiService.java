@@ -346,8 +346,7 @@ public final class GuiService {
     private ItemStack buildConfigItem(Player player, YamlConfiguration gui, String path,
                                       ConfigSnapshot snapshot, Map<String, String> ph) {
         ItemRef ref = snapshot.parseItemRef(gui.getString(path + ".item", "minecraft:PAPER"));
-        Integer legacyData = gui.contains(path + ".data") ? gui.getInt(path + ".data")
-                : (gui.contains(path + ".durability") ? gui.getInt(path + ".durability") : null);
+        Integer legacyData = readLegacyData(gui, path);
         // Apply separate YAML data: to vanilla refs before resolve() so 1.13+ picks flattened color materials.
         if (legacyData != null && ref != null && "vanilla".equals(ref.getProvider())) {
             ref = new ItemRef("vanilla", MaterialCompat.withLegacyData(ref.getId(), legacyData));
@@ -365,8 +364,7 @@ public final class GuiService {
     private ItemStack buildMergedItem(Player player, MergedConfig gui, String path,
                                       ConfigSnapshot snapshot, Map<String, String> ph) {
         ItemRef ref = snapshot.parseItemRef(gui.getString(path + ".item", "minecraft:PAPER"));
-        Integer legacyData = gui.contains(path + ".data") ? gui.getInt(path + ".data", 0)
-                : (gui.contains(path + ".durability") ? gui.getInt(path + ".durability", 0) : null);
+        Integer legacyData = readLegacyData(gui, path);
         if (legacyData != null && ref != null && "vanilla".equals(ref.getProvider())) {
             ref = new ItemRef("vanilla", MaterialCompat.withLegacyData(ref.getId(), legacyData));
             legacyData = null;
@@ -378,6 +376,18 @@ public final class GuiService {
         Integer model = gui.contains(path + ".custom-model-data") ? gui.getInt(path + ".custom-model-data", 0) : null;
         String name = formatRaw(player, snapshot, gui.getString(path + ".name", null), ph);
         return items.style(base, name, replace, append, model, legacyData, null);
+    }
+
+    static Integer readLegacyData(YamlConfiguration gui, String path) {
+        if (gui.contains(path + ".data")) return gui.getInt(path + ".data");
+        if (gui.contains(path + ".durability")) return gui.getInt(path + ".durability");
+        return null;
+    }
+
+    static Integer readLegacyData(MergedConfig gui, String path) {
+        if (gui.contains(path + ".data")) return gui.getInt(path + ".data", 0);
+        if (gui.contains(path + ".durability")) return gui.getInt(path + ".durability", 0);
+        return null;
     }
 
     private static void putAction(Map<Integer, String> actions, int slot, String action) {
