@@ -118,7 +118,9 @@ public final class GuiService {
         int size = clampRows(gui.getInt("rows", 5)) * 9;
         RenderContext context = new RenderContext(player, snapshot);
 
-        ItemStack output = items.generate(player, recipe.getOutput(), recipe.getOutputAmount());
+        // Preview only: clamp so oversized output amounts never create stacks the client rejects
+        // (1.20.5+ kicks on item counts above 99).
+        ItemStack output = items.generate(player, recipe.getOutput(), Math.min(64, recipe.getOutputAmount()));
         Map<String, String> ph = recipePlaceholders(player, recipe, snapshot, context, output);
 
         RecipeGuiHolder holder = new RecipeGuiHolder(recipeId, returnPage, returnFixedPage);

@@ -1,6 +1,7 @@
 package com.shitbot.shitforge.compat;
 
 import org.bukkit.Material;
+import org.bukkit.entity.HumanEntity;
 import org.bukkit.event.inventory.InventoryEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
@@ -20,6 +21,13 @@ public final class InventoryCompat {
             ReflectUtil.findMethod(Inventory.class, "setStorageContents", ItemStack[].class);
     private static final Method GET_MAIN_HAND =
             ReflectUtil.findMethod(PlayerInventory.class, "getItemInMainHand");
+    // InventoryView is a class before 1.21 and an interface afterwards; only ever call it reflectively.
+    private static final Method GET_OPEN_INVENTORY =
+            ReflectUtil.findMethod(HumanEntity.class, "getOpenInventory");
+    private static final Class<?> INVENTORY_VIEW_CLASS =
+            ReflectUtil.findClass("org.bukkit.inventory.InventoryView");
+    private static final Method VIEW_GET_TOP_INVENTORY =
+            ReflectUtil.findMethod(INVENTORY_VIEW_CLASS, "getTopInventory");
 
     private InventoryCompat() {}
 
@@ -29,6 +37,18 @@ public final class InventoryCompat {
      */
     public static Inventory topInventory(InventoryEvent event) {
         return event.getInventory();
+    }
+
+    /**
+     * Returns the top inventory of the entity's currently open view, or {@code null} when it
+     * cannot be determined. Uses reflection so no InventoryView call site is linked into bytecode.
+     */
+    public static Inventory openTopInventory(HumanEntity entity) {
+        if (entity == null || GET_OPEN_INVENTORY == null || VIEW_GET_TOP_INVENTORY == null) return null;
+        Object view = ReflectUtil.invoke(GET_OPEN_INVENTORY, entity);
+        if (view == null) return null;
+        Object top = ReflectUtil.invoke(VIEW_GET_TOP_INVENTORY, view);
+        return top instanceof Inventory ? (Inventory) top : null;
     }
 
     public static ItemStack[] getStorageContents(PlayerInventory inventory) {

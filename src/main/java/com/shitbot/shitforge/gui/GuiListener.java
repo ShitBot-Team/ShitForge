@@ -44,8 +44,22 @@ public final class GuiListener implements Listener {
         int rawSlot = event.getRawSlot();
         if (rawSlot < 0 || rawSlot >= top.getSize()) return;
 
-        if (rawHolder instanceof MainGuiHolder) {
-            MainGuiHolder main = (MainGuiHolder) rawHolder;
+        // Bukkit forbids opening/closing inventories (and discourages inventory mutation) from inside
+        // InventoryClickEvent; defer the action to the next tick on the player's owning thread.
+        final ShitForgeHolder holder = (ShitForgeHolder) rawHolder;
+        final int slot = rawSlot;
+        plugin.getScheduler().runEntityNextTick(player, () -> dispatch(player, holder, slot));
+    }
+
+    private void dispatch(Player player, ShitForgeHolder holder, int rawSlot) {
+        if (!player.isOnline()) return;
+        // Ignore clicks queued for a GUI that is no longer open (closed, or replaced by an earlier
+        // queued click); this also stops rapid double-clicks from forging twice unintentionally.
+        Inventory current = InventoryCompat.openTopInventory(player);
+        if (current != null && current.getHolder() != holder) return;
+
+        if (holder instanceof MainGuiHolder) {
+            MainGuiHolder main = (MainGuiHolder) holder;
             String recipeId = main.getRecipeSlots().get(rawSlot);
             if (recipeId != null) {
                 gui.openRecipe(player, recipeId, main.getPage(), main.isFixedPage());
@@ -55,8 +69,8 @@ public final class GuiListener implements Listener {
             return;
         }
 
-        if (rawHolder instanceof RecipeGuiHolder) {
-            handleRecipeAction(player, (RecipeGuiHolder) rawHolder, rawSlot);
+        if (holder instanceof RecipeGuiHolder) {
+            handleRecipeAction(player, (RecipeGuiHolder) holder, rawSlot);
         }
     }
 

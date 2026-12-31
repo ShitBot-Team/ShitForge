@@ -2,6 +2,7 @@ package com.shitbot.shitforge;
 
 import com.shitbot.shitforge.command.ForgeCommand;
 import com.shitbot.shitforge.command.PageCommandManager;
+import com.shitbot.shitforge.compat.InventoryCompat;
 import com.shitbot.shitforge.compat.SchedulerAdapter;
 import com.shitbot.shitforge.compat.VersionUtil;
 import com.shitbot.shitforge.config.ConfigManager;
@@ -11,6 +12,7 @@ import com.shitbot.shitforge.forge.AuditLogger;
 import com.shitbot.shitforge.forge.ForgeService;
 import com.shitbot.shitforge.gui.GuiListener;
 import com.shitbot.shitforge.gui.GuiService;
+import com.shitbot.shitforge.gui.ShitForgeHolder;
 import com.shitbot.shitforge.hook.PlaceholderHook;
 import com.shitbot.shitforge.item.ItemService;
 import com.shitbot.shitforge.util.ColorUtil;
@@ -19,6 +21,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.Collections;
@@ -77,10 +80,31 @@ public final class ShitForgePlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        closeOpenGuis();
         if (pageCommandManager != null) pageCommandManager.unregisterAll();
         if (placeholderHook != null) placeholderHook.unregisterExpansion();
         if (scheduler != null) scheduler.cancelAll();
         if (auditLogger != null) auditLogger.shutdown();
+    }
+
+    /**
+     * Closes every open ShitForge GUI before listeners are unregistered; otherwise players could
+     * take the display items (including real RPG output previews) out of an unprotected inventory.
+     */
+    private void closeOpenGuis() {
+        // Folia forbids touching players from the disabling thread; Folia does not support
+        // runtime plugin reloads, so GUIs only outlive the plugin during full shutdown there.
+        if (scheduler == null || scheduler.isFolia()) return;
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            try {
+                Inventory top = InventoryCompat.openTopInventory(player);
+                if (top != null && top.getHolder() instanceof ShitForgeHolder) {
+                    player.closeInventory();
+                }
+            } catch (Throwable t) {
+                getLogger().warning("关闭 " + player.getName() + " 的锻造界面失败: " + t.getMessage());
+            }
+        }
     }
 
     public ConfigSnapshot getSnapshot() { return snapshot; }

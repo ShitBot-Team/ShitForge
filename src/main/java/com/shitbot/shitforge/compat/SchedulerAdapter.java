@@ -122,6 +122,26 @@ public final class SchedulerAdapter {
     }
 
     /**
+     * Always defers the task to a later tick on the entity's owning thread (never runs inline).
+     * Required for work that must not happen inside the current event, such as opening or
+     * closing inventories from an {@code InventoryClickEvent} handler.
+     */
+    public void runEntityNextTick(Entity entity, Runnable task) {
+        if (entity == null || task == null) return;
+        if (folia) {
+            Object scheduler = entityGetScheduler == null ? null : ReflectUtil.invoke(entityGetScheduler, entity);
+            if (scheduler != null && entityRun != null) {
+                Consumer<Object> consumer = ignored -> task.run();
+                ReflectUtil.invoke(entityRun, scheduler, plugin, consumer, NO_OP);
+            }
+            // Entity scheduler unavailable or entity retired: drop the task rather than
+            // touching the entity from a thread that does not own it.
+            return;
+        }
+        Bukkit.getScheduler().runTask(plugin, task);
+    }
+
+    /**
      * Dispatches feedback on the sender's owning region thread (EntityScheduler for online players,
      * GlobalRegionScheduler/main thread for console or non-entity senders).
      */
