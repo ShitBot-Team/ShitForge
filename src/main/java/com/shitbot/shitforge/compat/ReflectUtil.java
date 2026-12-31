@@ -1,6 +1,7 @@
 package com.shitbot.shitforge.compat;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -97,6 +98,27 @@ public final class ReflectUtil {
             return method.invoke(target, args);
         } catch (Throwable ignored) {
             return null;
+        }
+    }
+
+    /**
+     * Invokes a method and propagates failures instead of swallowing them.
+     * Use for state-mutating calls (inventory writes, economy withdrawals) where a silent
+     * failure would otherwise be indistinguishable from a successful {@code void} call.
+     *
+     * @throws IllegalStateException when the method is missing or the invocation fails
+     */
+    public static Object invokeOrThrow(Method method, Object target, Object... args) {
+        if (method == null) throw new IllegalStateException("reflective method unavailable");
+        try {
+            return method.invoke(target, args);
+        } catch (InvocationTargetException e) {
+            Throwable cause = e.getCause() == null ? e : e.getCause();
+            if (cause instanceof RuntimeException) throw (RuntimeException) cause;
+            if (cause instanceof Error) throw (Error) cause;
+            throw new IllegalStateException(method.getName() + " failed: " + cause, cause);
+        } catch (IllegalAccessException | IllegalArgumentException e) {
+            throw new IllegalStateException(method.getName() + " failed: " + e, e);
         }
     }
 

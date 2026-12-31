@@ -40,9 +40,13 @@ public final class InventoryCompat {
         return inventory.getContents();
     }
 
+    /**
+     * Writes the main storage slots. Failures are propagated (never swallowed) so that a forge
+     * transaction can roll back instead of granting output without consuming materials.
+     */
     public static void setStorageContents(PlayerInventory inventory, ItemStack[] contents) {
         if (SET_STORAGE_CONTENTS != null) {
-            ReflectUtil.invoke(SET_STORAGE_CONTENTS, inventory, (Object) contents);
+            ReflectUtil.invokeOrThrow(SET_STORAGE_CONTENTS, inventory, (Object) contents);
             return;
         }
         inventory.setContents(contents);
