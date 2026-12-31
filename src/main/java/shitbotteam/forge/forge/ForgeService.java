@@ -45,6 +45,7 @@ public final class ForgeService {
     }
 
     public ForgeResult forge(Player player, Recipe recipe) {
+        if (player == null) return ForgeResult.fail("forge-failed");
         ConfigSnapshot config = plugin.getSnapshot();
         boolean lockEnabled = config.isTransactionLock();
         UUID playerId = player.getUniqueId();
@@ -63,7 +64,7 @@ public final class ForgeService {
     }
 
     private ForgeResult forgeLocked(Player player, Recipe recipe, ConfigSnapshot config) {
-        if (player == null || !player.isOnline()) return ForgeResult.fail("forge-failed");
+        if (!player.isOnline()) return ForgeResult.fail("forge-failed");
         if (recipe == null || !recipe.isEnabled()) return ForgeResult.fail("recipe-missing");
         if (!recipe.getPermission().isEmpty() && !player.hasPermission(recipe.getPermission())) {
             return ForgeResult.fail("no-permission");
@@ -149,7 +150,7 @@ public final class ForgeService {
                 return ForgeResult.fail("forge-failed");
             }
 
-            String costText = recipe.getMoney() > 0D ? economy.format(recipe.getMoney()) : formatAllCosts(costs);
+            String costText = formatAllCosts(costs);
             audit(config, player, recipe, "SUCCESS", "output=" + recipe.getOutput() + "x" + recipe.getOutputAmount()
                     + ",costs=" + costs);
 
@@ -294,16 +295,32 @@ public final class ForgeService {
     }
 
     private static void playSound(Player player, String spec) {
-        if (spec == null || spec.isEmpty()) return;
-        String[] parts = spec.split(":");
-        String soundName = parts[0].trim().toUpperCase(Locale.ROOT);
+        if (spec == null || spec.trim().isEmpty()) return;
+        String trimmed = spec.trim();
+        if (trimmed.regionMatches(true, 0, "minecraft:", 0, 10)) trimmed = trimmed.substring(10);
+        String[] parts = trimmed.split(":");
+        String rawName = parts[0].trim();
+        if (rawName.isEmpty()) return;
         float volume = parts.length >= 2 ? parseFloat(parts[1], 1.0F) : 1.0F;
         float pitch = parts.length >= 3 ? parseFloat(parts[2], 1.0F) : 1.0F;
         try {
-            Sound sound = Sound.valueOf(soundName);
-            player.playSound(player.getLocation(), sound, volume, pitch);
-        } catch (IllegalArgumentException ignored) {
-            // Sound enum names vary across 1.8 / 1.9+ / 1.13+; ignore unknown names gracefully.
+            if (rawName.indexOf('.') >= 0) {
+                // Namespaced sound key such as "entity.player.levelup" (also works for resource-pack sounds).
+                player.playSound(player.getLocation(), rawName.toLowerCase(Locale.ROOT), volume, pitch);
+                return;
+            }
+            String enumName = rawName.toUpperCase(Locale.ROOT);
+            try {
+                Sound sound = Sound.valueOf(enumName);
+                player.playSound(player.getLocation(), sound, volume, pitch);
+            } catch (IllegalArgumentException ignored) {
+                // Sound enum names vary across 1.8 / 1.9+ / 1.13+; ignore unknown names gracefully.
+            } catch (LinkageError modernSoundApi) {
+                // Sound is a registry interface on newer APIs; fall back to the key form.
+                player.playSound(player.getLocation(), enumName.toLowerCase(Locale.ROOT).replace('_', '.'), volume, pitch);
+            }
+        } catch (Throwable ignored) {
+            // Feedback sounds must never break a completed forge transaction.
         }
     }
 
