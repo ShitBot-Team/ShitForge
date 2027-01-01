@@ -1,6 +1,6 @@
 # ShitForge
 
-ShitForge 是一个轻量的双层锻造菜单插件，支持 Minecraft 1.7.10 到 26.3（Spigot、Paper、Purpur、Folia）。
+ShitForge 是一个轻量的双层锻造菜单插件，支持 Minecraft 1.7.10 到 26.4（Spigot、Paper、Purpur、Folia）。
 
 玩家输入 `/forge` 后先看到配方列表，每件物品的介绍里直接写明所需材料、拥有数量和费用；点击某个配方后进入该物品单独的锻造界面完成制作。不想手写配置文件的话，可以使用[在线配置编辑器](https://hutuyee.github.io/docs/shitforge/editor.html)在浏览器里修改并导出 ZIP。
 

@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Color formatting helper supporting legacy '&' codes (1.7.10-26.3) and '&#RRGGBB' hex colors (1.16+).
+ * Color formatting helper supporting legacy '&' codes (1.7.10-26.4) and '&#RRGGBB' hex colors (1.16+).
  */
 public final class ColorUtil {
     private static final String[] MATERIAL_NAMES = buildMaterialNames();

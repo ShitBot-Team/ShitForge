@@ -5,7 +5,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
 /**
- * Cross-version vanilla item provider (MC 1.7.10 - 26.3).
+ * Cross-version vanilla item provider (MC 1.7.10 - 26.4).
  * Supports both legacy "STAINED_GLASS_PANE:7" and flattened "GRAY_STAINED_GLASS_PANE".
  */
 public final class VanillaItemProvider implements ItemProvider {

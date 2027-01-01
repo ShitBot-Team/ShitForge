@@ -20,6 +20,8 @@ public class VersionUtilTest {
         assertArrayEquals(new int[]{26, 1, 0}, VersionUtil.parse("26.1-R0.1-SNAPSHOT"));
         assertArrayEquals(new int[]{26, 2, 1}, VersionUtil.parse("26.2.1.build.5-alpha"));
         assertArrayEquals(new int[]{26, 3, 0}, VersionUtil.parse("26.3-R0.1-SNAPSHOT"));
+        assertArrayEquals(new int[]{26, 4, 0}, VersionUtil.parse("26.4-R0.1-SNAPSHOT"));
+        assertArrayEquals(new int[]{26, 4, 1}, VersionUtil.parse("26.4.1.build.94-beta"));
     }
 
     @Test
@@ -53,7 +55,9 @@ public class VersionUtilTest {
                 "1.21.11-R0.1-SNAPSHOT",
                 "26.1-R0.1-SNAPSHOT",
                 "26.2.1.build.5-alpha",
-                "26.3-R0.1-SNAPSHOT"
+                "26.3-R0.1-SNAPSHOT",
+                "26.4-R0.1-SNAPSHOT",
+                "26.4.1.build.94-beta"
         };
 
         int[][] parsed = new int[ordered.length][];
@@ -78,6 +82,9 @@ public class VersionUtilTest {
         assertTrue(VersionUtil.compare(new int[]{1, 21, 11}, 26, 1, 0) < 0);
         assertTrue(VersionUtil.compare(new int[]{26, 1, 0}, 26, 2, 0) < 0);
         assertTrue(VersionUtil.compare(new int[]{26, 2, 1}, 26, 2, 0) > 0);
+        assertTrue(VersionUtil.compare(new int[]{26, 3, 0}, 26, 4, 0) < 0);
+        assertTrue(VersionUtil.compare(new int[]{26, 4, 1}, 26, 4, 0) > 0);
+        assertEquals(0, VersionUtil.compare(new int[]{26, 4, 1}, 26, 4, 1));
         assertEquals(0, VersionUtil.compare(new int[]{26, 2, 1}, 26, 2, 1));
     }
 }

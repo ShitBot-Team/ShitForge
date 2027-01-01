@@ -17,7 +17,7 @@ import java.util.Locale;
 
 /**
  * Handles ShitForge GUI clicks/drags without referencing InventoryView
- * so it works seamlessly from MC 1.7.10 through 26.3.
+ * so it works seamlessly from MC 1.7.10 through 26.4.
  */
 public final class GuiListener implements Listener {
     private final ShitForgePlugin plugin;

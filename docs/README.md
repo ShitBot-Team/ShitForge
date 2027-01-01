@@ -1,6 +1,6 @@
 # ShitForge 文档
 
-ShitForge 支持 Minecraft 1.7.10 – 26.3（Spigot、Paper、Purpur、Folia）。安装包见 [Releases](https://github.com/ShitBot-Team/ShitForge/releases)，可视化编辑配置见[在线配置编辑器](https://hutuyee.github.io/docs/shitforge/editor.html)。
+ShitForge 支持 Minecraft 1.7.10 – 26.4（Spigot、Paper、Purpur、Folia）。安装包见 [Releases](https://github.com/ShitBot-Team/ShitForge/releases)，可视化编辑配置见[在线配置编辑器](https://hutuyee.github.io/docs/shitforge/editor.html)。
 
 ## 目录结构
 

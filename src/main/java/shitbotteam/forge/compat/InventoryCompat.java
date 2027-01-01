@@ -10,7 +10,7 @@ import org.bukkit.inventory.PlayerInventory;
 import java.lang.reflect.Method;
 
 /**
- * Compatibility layer for Inventory / PlayerInventory across MC 1.7.10 - 26.3.
+ * Compatibility layer for Inventory / PlayerInventory across MC 1.7.10 - 26.4.
  * Specifically avoids linking against InventoryView (changed from class to interface in 1.21).
  */
 public final class InventoryCompat {

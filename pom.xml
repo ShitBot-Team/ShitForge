@@ -8,7 +8,7 @@
     <artifactId>ShitForge</artifactId>
     <version>1.0.0</version>
     <name>ShitForge</name>
-    <description>Lightweight cross-version (1.7.10-26.3) RPG forging plugin inspired by FlexForge.</description>
+    <description>Lightweight cross-version (1.7.10-26.4) RPG forging plugin inspired by FlexForge.</description>
     <url>https://github.com/ShitBot-Team/ShitForge</url>
 
     <licenses>

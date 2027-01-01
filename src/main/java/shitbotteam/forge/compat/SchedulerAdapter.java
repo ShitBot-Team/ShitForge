@@ -11,7 +11,7 @@ import java.lang.reflect.Method;
 import java.util.function.Consumer;
 
 /**
- * Unified task dispatcher for Bukkit/Spigot/Paper (1.7.10-26.3) and Folia.
+ * Unified task dispatcher for Bukkit/Spigot/Paper (1.7.10-26.4) and Folia.
  * Uses direct BukkitScheduler API on non-Folia servers and cached reflection on Folia.
  */
 public final class SchedulerAdapter {

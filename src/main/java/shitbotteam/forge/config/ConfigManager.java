@@ -30,7 +30,7 @@ import java.util.regex.Pattern;
 
 /**
  * Disk loader designed to run cleanly off the main thread.
- * Uses UTF-8 read + loadFromString so Chinese YAML works uniformly on MC 1.7.10 - 26.3.
+ * Uses UTF-8 read + loadFromString so Chinese YAML works uniformly on MC 1.7.10 - 26.4.
  */
 public final class ConfigManager {
     public static final String DEFAULT_LANG = "zh_CN";

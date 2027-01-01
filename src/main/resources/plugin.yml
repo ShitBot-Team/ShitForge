@@ -4,7 +4,7 @@ version: ${project.version}
 api-version: '1.13'
 folia-supported: true
 author: ShitBot-Team
-description: 轻量跨版本 (1.7.10-26.3) RPG 锻造插件
+description: 轻量跨版本 (1.7.10-26.4) RPG 锻造插件
 softdepend:
   - Vault
   - XConomy

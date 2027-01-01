@@ -11,7 +11,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Cross-version Material and ItemMeta compatibility helper (MC 1.7.10 - 26.3).
+ * Cross-version Material and ItemMeta compatibility helper (MC 1.7.10 - 26.4).
  * Maps common legacy ID:data names (e.g. STAINED_GLASS_PANE:7) and modern flattened names
  * (e.g. GRAY_STAINED_GLASS_PANE) bidirectionally so a single YAML config works everywhere.
  */
@@ -153,7 +153,7 @@ public final class MaterialCompat {
             return ResolvedMaterial.EMPTY;
         }
 
-        // Modern (1.13 - 26.3): prefer flattened colored/mapped material when legacy data is given.
+        // Modern (1.13 - 26.4): prefer flattened colored/mapped material when legacy data is given.
         if (explicitData != null) {
             String flattened = mapLegacyToModern(upper, explicitData);
             if (flattened != null) {
