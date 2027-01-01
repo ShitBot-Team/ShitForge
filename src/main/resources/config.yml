@@ -1,6 +1,10 @@
 # ShitForge 主配置：仅放全局逻辑，配方与界面请到 recipes/、gui/、recipe-guis/ 中配置。
 
 settings:
+  # 语言文件（对应 plugins/ShitForge/lang/<lang>.yml），内置 zh_CN、en_US。
+  # 可自行新增 lang/<code>.yml 后在此切换，并执行 /forge reload 生效。
+  lang: "zh_CN"
+
   # true = 背包主存储区至少需要足够完全空槽位才允许锻造。
   require-empty-slot: true
 

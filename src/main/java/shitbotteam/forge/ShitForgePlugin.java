@@ -73,6 +73,7 @@ public final class ShitForgePlugin extends JavaPlugin {
 
         getLogger().info("ShitForge 已启用 | MC=" + VersionUtil.versionString()
                 + ", Folia=" + scheduler.isFolia()
+                + ", Lang=" + snapshot.getLanguage()
                 + ", 配方=" + snapshot.getRecipesById().size()
                 + ", Vault=" + economyService.providerName()
                 + ", PAPI=" + placeholderHook.isAvailable());
@@ -153,7 +154,11 @@ public final class ShitForgePlugin extends JavaPlugin {
     public void sendMessage(CommandSender sender, String key, Map<String, String> placeholders) {
         ConfigSnapshot current = snapshot;
         if (current == null || sender == null) return;
-        String raw = current.getMessages().getString(key, "&c缺少消息配置: " + key);
+        String raw = current.getMessages().getString(key);
+        if (raw == null) {
+            raw = current.formatMessage("missing-message",
+                    Collections.singletonMap("key", key), "&c缺少消息配置: {key}");
+        }
         String text = current.getPrefix() + PlaceholderUtil.apply(raw, placeholders);
         if (sender instanceof Player && current.isPlaceholdersEnabled()) {
             text = placeholderHook.apply((Player) sender, text);

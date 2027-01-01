@@ -9,8 +9,10 @@ import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
@@ -24,12 +26,16 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.logging.Logger;
+import java.util.regex.Pattern;
 
 /**
  * Disk loader designed to run cleanly off the main thread.
  * Uses UTF-8 read + loadFromString so Chinese YAML works uniformly on MC 1.7.10 - 26.3.
  */
 public final class ConfigManager {
+    public static final String DEFAULT_LANG = "zh_CN";
+    private static final Pattern SAFE_LANG_CODE = Pattern.compile("[A-Za-z0-9_-]+");
+    private static final String[] BUNDLED_LANGS = {"zh_CN", "en_US"};
     private static final Map<String, List<String>> DEFAULT_PREFIXES = buildDefaultPrefixes();
 
     private final JavaPlugin plugin;
@@ -42,12 +48,15 @@ public final class ConfigManager {
 
     public void ensureDefaults() {
         saveIfMissing("config.yml");
-        saveIfMissing("messages.yml");
+        for (String lang : BUNDLED_LANGS) {
+            saveIfMissing("lang/" + lang + ".yml");
+        }
         saveIfMissing("gui/main.yml");
         saveIfMissing("gui/forge-default.yml");
         saveIfMissing("recipes/normal_upgrade_8.yml");
         saveIfMissing("recipe-guis/normal_upgrade_8.yml");
         File root = plugin.getDataFolder();
+        new File(root, "lang").mkdirs();
         new File(root, "recipes").mkdirs();
         new File(root, "recipe-guis").mkdirs();
         new File(root, "gui").mkdirs();
@@ -61,7 +70,8 @@ public final class ConfigManager {
     public ConfigSnapshot loadFromDisk() {
         File root = plugin.getDataFolder();
         YamlConfiguration config = loadYamlUtf8(new File(root, "config.yml"));
-        YamlConfiguration messages = loadYamlUtf8(new File(root, "messages.yml"));
+        String requestedLang = config.getString("settings.lang", DEFAULT_LANG);
+        LanguageBundle languageBundle = loadMessages(root, requestedLang, logger);
         YamlConfiguration mainGui = loadYamlUtf8(new File(root, "gui/main.yml"));
         YamlConfiguration forgeDefault = loadYamlUtf8(new File(root, "gui/forge-default.yml"));
 
@@ -103,7 +113,123 @@ public final class ConfigManager {
             }
         }
 
-        return new ConfigSnapshot(config, messages, mainGui, forgeDefault, recipeGuis, recipes, prefixes);
+        return new ConfigSnapshot(config, languageBundle.messages, mainGui, forgeDefault,
+                recipeGuis, recipes, prefixes, languageBundle.language);
+    }
+
+    static LanguageBundle loadMessages(File root, String rawLang, Logger logger) {
+        String sanitized = sanitizeLangCode(rawLang);
+        File langDir = new File(root, "lang");
+        File activeFile = resolveLanguageFile(langDir, sanitized);
+        String activeLang = sanitized;
+
+        if (activeFile == null) {
+            YamlConfiguration bundledRequested = loadBundledLanguage(sanitized, logger);
+            if (!bundledRequested.getKeys(false).isEmpty()) {
+                activeLang = canonicalBundledLang(sanitized);
+            } else {
+                if (logger != null) {
+                    logger.warning("未找到语言文件 lang/" + sanitized + ".yml，已回退到 " + DEFAULT_LANG + "。");
+                }
+                activeLang = DEFAULT_LANG;
+                activeFile = resolveLanguageFile(langDir, DEFAULT_LANG);
+            }
+        } else {
+            activeLang = stripExtension(activeFile.getName());
+        }
+
+        YamlConfiguration messages = activeFile != null ? loadYamlUtf8(activeFile, logger) : new YamlConfiguration();
+        mergeMissingKeys(messages, loadBundledLanguage(activeLang, logger));
+
+        File legacyFile = new File(root, "messages.yml");
+        if (legacyFile.isFile()) {
+            if (logger != null) {
+                logger.warning("检测到旧版 messages.yml；语言文件已迁移到 lang/<lang>.yml，messages.yml 仅作为缺失键兜底。");
+            }
+            mergeMissingKeys(messages, loadYamlUtf8(legacyFile, logger));
+        }
+
+        if (!DEFAULT_LANG.equalsIgnoreCase(activeLang)) {
+            mergeMissingKeys(messages, loadBundledLanguage(DEFAULT_LANG, logger));
+        }
+        return new LanguageBundle(activeLang, messages);
+    }
+
+    public static String sanitizeLangCode(String rawLang) {
+        if (rawLang == null) return DEFAULT_LANG;
+        String value = rawLang.trim();
+        if (value.toLowerCase(Locale.ROOT).endsWith(".yml")) {
+            value = value.substring(0, value.length() - 4).trim();
+        }
+        value = value.replace('-', '_');
+        if (value.isEmpty() || !SAFE_LANG_CODE.matcher(value).matches()) {
+            return DEFAULT_LANG;
+        }
+        return value;
+    }
+
+    public static File resolveLanguageFile(File langDir, String rawLang) {
+        if (langDir == null || !langDir.isDirectory()) return null;
+        String code = sanitizeLangCode(rawLang);
+        String exactName = code + ".yml";
+        String targetName = exactName.toLowerCase(Locale.ROOT);
+        File[] files = langDir.listFiles((dir, name) -> name.toLowerCase(Locale.ROOT).endsWith(".yml"));
+        if (files != null) {
+            File caseInsensitive = null;
+            for (File file : files) {
+                if (!file.isFile()) continue;
+                String name = file.getName();
+                if (name.equals(exactName)) return file;
+                if (caseInsensitive == null && name.toLowerCase(Locale.ROOT).equals(targetName)) {
+                    caseInsensitive = file;
+                }
+            }
+            if (caseInsensitive != null) return caseInsensitive;
+        }
+        File exact = new File(langDir, exactName);
+        return exact.isFile() ? exact : null;
+    }
+
+    public static void mergeMissingKeys(YamlConfiguration target, YamlConfiguration fallback) {
+        if (target == null || fallback == null) return;
+        for (String key : fallback.getKeys(true)) {
+            if (fallback.isConfigurationSection(key)) continue;
+            if (!target.contains(key)) {
+                target.set(key, fallback.get(key));
+            }
+        }
+    }
+
+    private static String canonicalBundledLang(String code) {
+        for (String bundled : BUNDLED_LANGS) {
+            if (bundled.equalsIgnoreCase(code)) return bundled;
+        }
+        return code;
+    }
+
+    private static YamlConfiguration loadBundledLanguage(String code, Logger logger) {
+        String canonical = canonicalBundledLang(code);
+        return loadYamlResource("lang/" + canonical + ".yml", logger);
+    }
+
+    static YamlConfiguration loadYamlResource(String resourcePath, Logger logger) {
+        YamlConfiguration yaml = new YamlConfiguration();
+        ClassLoader loader = ConfigManager.class.getClassLoader();
+        try (InputStream in = loader == null ? null : loader.getResourceAsStream(resourcePath)) {
+            if (in == null) return yaml;
+            ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+            byte[] chunk = new byte[4096];
+            int read;
+            while ((read = in.read(chunk)) != -1) {
+                buffer.write(chunk, 0, read);
+            }
+            loadYamlStringUtf8(yaml, buffer.toByteArray());
+        } catch (IOException | InvalidConfigurationException e) {
+            if (logger != null) {
+                logger.warning("读取内置资源失败 " + resourcePath + ": " + e.getMessage());
+            }
+        }
+        return yaml;
     }
 
     public YamlConfiguration loadYamlUtf8(File file) {
@@ -115,17 +241,31 @@ public final class ConfigManager {
         if (file == null || !file.isFile()) return yaml;
         try {
             byte[] bytes = Files.readAllBytes(file.toPath());
-            String content = new String(bytes, StandardCharsets.UTF_8);
-            if (!content.isEmpty() && content.charAt(0) == '\uFEFF') {
-                content = content.substring(1);
-            }
-            yaml.loadFromString(content);
+            loadYamlStringUtf8(yaml, bytes);
         } catch (IOException | InvalidConfigurationException e) {
             if (logger != null) {
                 logger.warning("读取配置失败 " + file.getName() + ": " + e.getMessage());
             }
         }
         return yaml;
+    }
+
+    private static void loadYamlStringUtf8(YamlConfiguration yaml, byte[] bytes) throws InvalidConfigurationException {
+        String content = new String(bytes, StandardCharsets.UTF_8);
+        if (!content.isEmpty() && content.charAt(0) == '\uFEFF') {
+            content = content.substring(1);
+        }
+        yaml.loadFromString(content);
+    }
+
+    static final class LanguageBundle {
+        final String language;
+        final YamlConfiguration messages;
+
+        LanguageBundle(String language, YamlConfiguration messages) {
+            this.language = language;
+            this.messages = messages;
+        }
     }
 
     private Recipe parseRecipe(File file, YamlConfiguration yaml, Map<String, List<String>> prefixes) {

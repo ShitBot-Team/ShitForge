@@ -25,7 +25,10 @@ public final class ForgePageCommand extends Command {
                             int page,
                             String pagePermission) {
         super(name,
-                "独立打开锻造界面第" + page + "页",
+                plugin.getSnapshot().formatMessage(
+                        "page-command-description",
+                        Collections.singletonMap("page", String.valueOf(page)),
+                        "独立打开锻造界面第{page}页"),
                 "/" + name,
                 aliases == null ? Collections.emptyList() : aliases);
         this.plugin = plugin;

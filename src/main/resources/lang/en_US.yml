@@ -1,0 +1,82 @@
+# ShitForge English Language File (en_US)
+# Supports & color codes and &#RRGGBB hex colors (1.16+).
+# Set settings.lang: "en_US" in config.yml to activate, then run /forge reload.
+
+prefix: "&8[&6ShitForge&8] &r"
+missing-message: "&cMissing message key: {key}"
+
+# General and command messages
+no-permission: "&cYou do not have permission to do that."
+player-only: "&cThis command can only be executed by a player."
+command-usage: "&7/{label} | open [recipeId] | reload | check | debug | providers"
+reload-start: "&7Reloading configuration asynchronously..."
+reload-ok: "&aConfiguration reloaded. Loaded &e{count} &arecipes."
+reload-fail: "&cReload failed. Check the server console for details."
+check-start: "&7Validating recipes and GUI configuration asynchronously..."
+debug-hand: "&7Held item match: &f{item}"
+debug-unknown-item: "No matching item in loaded recipes"
+page-command-description: "Open forge GUI page {page}"
+
+# Provider status (/forge providers)
+providers-header: "&7MC=&f{mc} &7Folia=&f{folia} &7PAPI=&f{papi}"
+providers-items: "&7Item providers: {list}"
+providers-economy: "&7Economy providers: {list}"
+
+# Forge transaction messages
+recipe-missing: "&cThis forge recipe does not exist or is disabled."
+provider-unavailable: "&cItem provider &e{provider} &cis currently unavailable."
+item-generate-failed: "&cFailed to generate output item; forge canceled. Contact an admin to check the item ID."
+inventory-full: "&cNot enough inventory space; forge canceled. Free up a slot first."
+missing-material: "&cMissing material: &f{material} &7need &e{required}&7, have &e{owned}&7."
+no-economy: "&cEconomy service &e{currency} &cis unavailable for this recipe."
+not-enough-money: "&cNot enough money: need &6{cost}&c, have &6{balance}&c."
+not-enough-currency: "&cNot enough &e{currency}&c: need &6{cost}&c, have &6{balance}&c."
+transaction-busy: "&eYour previous forge is still processing. Please avoid double-clicking."
+forge-success: "&aForged &f{item} &ax{amount} for &6{cost}&a!"
+forge-failed: "&cForge transaction failed and was rolled back where possible. Check the server console."
+
+# GUI fallback labels (used when gui/main.yml or gui/forge-default.yml omits a key)
+gui:
+  main-title-default: "&8Forge"
+  recipe-title-default: "&8Forge - {recipe_name}"
+  no-materials: "&7- No materials required"
+  no-currencies: "&7- No extra currency required"
+  currency-line-default: "&7- {status} &f{currency} &6{cost} &7(bal {balance})"
+  material-enough-default: "&a✔ Enough materials"
+  material-missing-default: "&c✘ Missing materials"
+  money-disabled-default: "&7No money required"
+  money-enough-default: "&a✔ Enough money"
+  money-missing-default: "&c✘ Not enough money"
+  points-enough-default: "&a✔ Enough points"
+  points-missing-default: "&c✘ Not enough points"
+  unavailable-output: "Output unavailable: {item}"
+  unavailable-item: "Item unavailable: {item}"
+  unavailable-material: "Material unavailable: {item}"
+  unavailable-gui-item: "GUI item unavailable: {item}"
+
+# Configuration check report (/forge check)
+check:
+  summary: "{color}Check complete&7: enabled=&f{enabled} &7disabled=&f{disabled} &7pages=&f{pages} &7errors=&c{errors} &7warnings=&e{warnings}"
+  issue-line: "&7- {tag} &f{scope}&7: {message}"
+  more: "&7... {count} more detail(s) printed to console."
+  tag-error: "&c[ERROR]"
+  tag-warn: "&e[WARN]"
+  issues:
+    main-rows-clamped: "rows={rows} is outside 1-6 and will be clamped at runtime"
+    main-recipe-slots-empty: "recipe-slots is empty or completely out of bounds"
+    main-page-overflow: "Page {page} has {count} enabled recipes, exceeding {capacity} slot(s)"
+    main-custom-overlap: "custom-items.{key} overlaps recipe-slots at slot {slot}"
+    main-slot-overlap: "{name}.slot({slot}) overlaps recipe-slots"
+    recipe-gui-missing: "Missing gui-file: {file} (falling back to forge-default.yml)"
+    recipe-rows-clamped: "GUI rows={rows} is outside 1-6 and will be clamped at runtime"
+    recipe-output-oob: "output.slot={slot} is outside inventory range 0-{max}"
+    recipe-material-overflow: "Material count {count} exceeds materials.slots capacity {capacity}"
+    recipe-button-oob: "{button}.slot={slot} is outside inventory range 0-{max}"
+    recipe-output-materials-overlap: "output.slot({slot}) overlaps materials.slots"
+    recipe-output-button-overlap: "output.slot overlaps {button}.slot at slot {slot}"
+    recipe-button-materials-overlap: "{button}.slot({slot}) overlaps materials.slots"
+    recipe-buttons-overlap: "forge-button.slot overlaps back-button.slot at slot {slot}"
+    item-provider-unavailable: "Item provider {provider} is currently unavailable"
+    item-vanilla-invalid: "Invalid vanilla material or AIR"
+    item-generate-empty: "Generated empty without player context; verify the ID exists or check player placeholders"
+    economy-provider-unavailable: "Economy provider is currently unavailable"

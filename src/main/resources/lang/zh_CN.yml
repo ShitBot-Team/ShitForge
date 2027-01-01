@@ -1,0 +1,82 @@
+# ShitForge 简体中文语言文件 (zh_CN)
+# 支持 & 颜色代码与 &#RRGGBB 十六进制颜色（1.16+）。
+# 在 config.yml 中设置 settings.lang: "zh_CN" 启用；修改后执行 /forge reload 生效。
+
+prefix: "&8[&6ShitForge&8] &r"
+missing-message: "&c缺少消息配置: {key}"
+
+# 通用与命令消息
+no-permission: "&c你没有权限这么做。"
+player-only: "&c该命令只能由玩家执行。"
+command-usage: "&7/{label} | open [配方ID] | reload | check | debug | providers"
+reload-start: "&7正在异步读取配置……"
+reload-ok: "&a配置已重载，共载入 &e{count} &a个配方。"
+reload-fail: "&c重载失败，请查看后台报错。"
+check-start: "&7正在异步校验配方与界面配置……"
+debug-hand: "&7手中物品识别结果：&f{item}"
+debug-unknown-item: "未匹配到当前已加载配方中的物品"
+page-command-description: "独立打开锻造界面第{page}页"
+
+# 适配器状态（/forge providers）
+providers-header: "&7MC=&f{mc} &7Folia=&f{folia} &7PAPI=&f{papi}"
+providers-items: "&7物品适配: {list}"
+providers-economy: "&7经济适配: {list}"
+
+# 锻造流程消息
+recipe-missing: "&c这个锻造配方不存在或已被禁用。"
+provider-unavailable: "&c物品来源 &e{provider} &c当前不可用。"
+item-generate-failed: "&c产物生成失败，已取消锻造。请联系管理员检查物品库 ID。"
+inventory-full: "&c背包空间不足，锻造已取消。请先腾出空槽。"
+missing-material: "&c材料不足：&f{material} &7需要 &e{required}&7，当前 &e{owned}&7。"
+no-economy: "&c经济服务 &e{currency} &c不可用，无法执行该配方。"
+not-enough-money: "&c金币不足，需要 &6{cost}&c，当前只有 &6{balance}&c。"
+not-enough-currency: "&c货币 &e{currency} &c不足，需要 &6{cost}&c，当前只有 &6{balance}&c。"
+transaction-busy: "&e你的上一笔锻造还在处理，请不要连续点击。"
+forge-success: "&a锻造成功！获得 &f{item} &ax{amount}，消耗 &6{cost}&a。"
+forge-failed: "&c锻造事务失败，已尽量回滚。请联系管理员查看后台日志。"
+
+# GUI 默认兜底文本（当 gui/main.yml 或 gui/forge-default.yml 未配置对应键时使用）
+gui:
+  main-title-default: "&8锻造台"
+  recipe-title-default: "&8锻造 - {recipe_name}"
+  no-materials: "&7- 无材料消耗"
+  no-currencies: "&7- 无额外货币消耗"
+  currency-line-default: "&7- {status} &f{currency} &6{cost} &7(余额 {balance})"
+  material-enough-default: "&a✔ 材料足够"
+  material-missing-default: "&c✘ 材料不足"
+  money-disabled-default: "&7无需金币"
+  money-enough-default: "&a✔ 金币足够"
+  money-missing-default: "&c✘ 金币不足"
+  points-enough-default: "&a✔ 点券足够"
+  points-missing-default: "&c✘ 点券不足"
+  unavailable-output: "产物不可用: {item}"
+  unavailable-item: "物品不可用: {item}"
+  unavailable-material: "材料不可用: {item}"
+  unavailable-gui-item: "GUI 物品不可用: {item}"
+
+# 配置校验报告（/forge check）
+check:
+  summary: "{color}校验完成&7：启用配方=&f{enabled} &7禁用=&f{disabled} &7页数=&f{pages} &7错误=&c{errors} &7警告=&e{warnings}"
+  issue-line: "&7- {tag} &f{scope}&7: {message}"
+  more: "&7... 另有 {count} 条详情已输出到控制台。"
+  tag-error: "&c[ERROR]"
+  tag-warn: "&e[WARN]"
+  issues:
+    main-rows-clamped: "rows={rows} 超出 1-6，运行时将被钳制"
+    main-recipe-slots-empty: "recipe-slots 为空或全部越界"
+    main-page-overflow: "第 {page} 页有 {count} 个启用配方，超过 {capacity} 个槽位"
+    main-custom-overlap: "custom-items.{key} 与 recipe-slots 在槽位 {slot} 重叠"
+    main-slot-overlap: "{name}.slot({slot}) 与 recipe-slots 重叠"
+    recipe-gui-missing: "缺少 gui-file: {file}（将仅使用 forge-default.yml）"
+    recipe-rows-clamped: "GUI rows={rows} 超出 1-6，运行时将被钳制"
+    recipe-output-oob: "output.slot={slot} 超出界面大小 0-{max}"
+    recipe-material-overflow: "材料数量 {count} 超过 materials.slots 容量 {capacity}"
+    recipe-button-oob: "{button}.slot={slot} 超出界面大小 0-{max}"
+    recipe-output-materials-overlap: "output.slot({slot}) 与 materials.slots 重叠"
+    recipe-output-button-overlap: "output.slot 与 {button}.slot 在槽位 {slot} 重叠"
+    recipe-button-materials-overlap: "{button}.slot({slot}) 与 materials.slots 重叠"
+    recipe-buttons-overlap: "forge-button.slot 与 back-button.slot 在槽位 {slot} 重叠"
+    item-provider-unavailable: "物品来源 {provider} 当前不可用"
+    item-vanilla-invalid: "原版材质无效或为 AIR"
+    item-generate-empty: "无玩家上下文生成为空，请确认 ID 是否存在或依赖玩家变量"
+    economy-provider-unavailable: "经济服务当前不可用"

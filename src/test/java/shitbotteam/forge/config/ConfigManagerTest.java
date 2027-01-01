@@ -13,9 +13,11 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.logging.Logger;
 
 import static org.junit.Assert.assertEquals;
@@ -152,6 +154,75 @@ public class ConfigManagerTest {
         File invalid = tempFolder.newFile("invalid.yml");
         Files.write(invalid.toPath(), "display: [unterminated\n  bad: : yaml".getBytes(StandardCharsets.UTF_8));
         assertTrue(ConfigManager.loadYamlUtf8(invalid, logger).getKeys(false).isEmpty());
+    }
+
+    @Test
+    public void sanitizeLangCodeNormalizesAndBlocksTraversal() {
+        assertEquals("zh_CN", ConfigManager.sanitizeLangCode(null));
+        assertEquals("zh_CN", ConfigManager.sanitizeLangCode(""));
+        assertEquals("zh_CN", ConfigManager.sanitizeLangCode("   "));
+        assertEquals("zh_CN", ConfigManager.sanitizeLangCode("../config"));
+        assertEquals("zh_CN", ConfigManager.sanitizeLangCode("dir/en_US"));
+        assertEquals("zh_CN", ConfigManager.sanitizeLangCode("dir\\en_US"));
+        assertEquals("en_US", ConfigManager.sanitizeLangCode("en-US"));
+        assertEquals("en_US", ConfigManager.sanitizeLangCode("  en_US.yml  "));
+        assertEquals("ja_JP", ConfigManager.sanitizeLangCode("ja-JP.YML"));
+    }
+
+    @Test
+    public void loadMessagesSupportsBundledOverridesLegacyAndFallback() throws Exception {
+        Logger logger = Logger.getLogger("ConfigManagerTest");
+        File root = tempFolder.newFolder("plugin-data");
+        File langDir = new File(root, "lang");
+        assertTrue(langDir.mkdirs());
+
+        // Legacy messages.yml should not override active en_US or bundled en_US fallback.
+        Files.write(new File(root, "messages.yml").toPath(),
+                ("reload-ok: '&aLegacy reload {count}'\nlegacy-only: '&bLegacy value'\n")
+                        .getBytes(StandardCharsets.UTF_8));
+
+        // Partial on-disk en_US.yml (also verifies case-insensitive lookup).
+        Files.write(new File(langDir, "en_US.yml").toPath(),
+                "no-permission: '&cCustom denied'\n".getBytes(StandardCharsets.UTF_8));
+
+        ConfigManager.LanguageBundle en = ConfigManager.loadMessages(root, "en-us", logger);
+        assertEquals("en_US", en.language);
+        assertEquals("&cCustom denied", en.messages.getString("no-permission"));
+        assertEquals("&aConfiguration reloaded. Loaded &e{count} &arecipes.", en.messages.getString("reload-ok"));
+        assertEquals("&bLegacy value", en.messages.getString("legacy-only"));
+
+        // Missing custom lang falls back to zh_CN.
+        ConfigManager.LanguageBundle fallback = ConfigManager.loadMessages(root, "fr_FR", logger);
+        assertEquals("zh_CN", fallback.language);
+        assertEquals("&c你没有权限这么做。", fallback.messages.getString("no-permission"));
+
+        // Custom lang file overrides zh_CN and inherits missing keys.
+        Files.write(new File(langDir, "zh_TW.yml").toPath(),
+                "prefix: '&8[&eShitForge&8] &r'\n".getBytes(StandardCharsets.UTF_8));
+        ConfigManager.LanguageBundle custom = ConfigManager.loadMessages(root, "zh_TW", logger);
+        assertEquals("zh_TW", custom.language);
+        assertEquals("&8[&eShitForge&8] &r", custom.messages.getString("prefix"));
+        assertEquals("&c你没有权限这么做。", custom.messages.getString("no-permission"));
+    }
+
+    @Test
+    public void bundledZhCnAndEnUsHaveMatchingKeys() {
+        Logger logger = Logger.getLogger("ConfigManagerTest");
+        YamlConfiguration zh = ConfigManager.loadYamlResource("lang/zh_CN.yml", logger);
+        YamlConfiguration en = ConfigManager.loadYamlResource("lang/en_US.yml", logger);
+
+        Set<String> zhKeys = leafKeys(zh);
+        Set<String> enKeys = leafKeys(en);
+        assertTrue(!zhKeys.isEmpty());
+        assertEquals(zhKeys, enKeys);
+    }
+
+    private static Set<String> leafKeys(YamlConfiguration yaml) {
+        Set<String> keys = new HashSet<>();
+        for (String key : yaml.getKeys(true)) {
+            if (!yaml.isConfigurationSection(key)) keys.add(key);
+        }
+        return keys;
     }
 
     private static void assertItemRef(String expectedProvider, String expectedId, ItemRef actual) {

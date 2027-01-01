@@ -70,7 +70,8 @@ public final class GuiService {
         RenderContext context = new RenderContext(player, snapshot);
 
         MainGuiHolder holder = new MainGuiHolder(page, fixedPage);
-        String title = formatText(player, snapshot, gui.getString("title", "&8锻造台"), pagePh);
+        String defaultMainTitle = snapshot.getMessage("gui.main-title-default", "&8锻造台");
+        String title = formatText(player, snapshot, gui.getString("title", defaultMainTitle), pagePh);
         Inventory inventory = Bukkit.createInventory(holder, size, InventoryCompat.clipTitle(title));
         holder.setInventory(inventory);
 
@@ -124,13 +125,17 @@ public final class GuiService {
         Map<String, String> ph = recipePlaceholders(player, recipe, snapshot, context, output);
 
         RecipeGuiHolder holder = new RecipeGuiHolder(recipeId, returnPage, returnFixedPage);
-        String title = formatText(player, snapshot, gui.getString("title", "&8锻造 - {recipe_name}"), ph);
+        String defaultRecipeTitle = snapshot.getMessage("gui.recipe-title-default", "&8锻造 - {recipe_name}");
+        String title = formatText(player, snapshot, gui.getString("title", defaultRecipeTitle), ph);
         Inventory inventory = Bukkit.createInventory(holder, size, InventoryCompat.clipTitle(title));
         holder.setInventory(inventory);
 
         renderMergedCustomItems(player, inventory, holder, gui, snapshot, ph);
 
-        if (output == null) output = items.unavailableItem("产物不可用: " + recipe.getOutput());
+        if (output == null) {
+            output = items.unavailableItem(snapshot.formatMessage("gui.unavailable-output",
+                    Collections.singletonMap("item", String.valueOf(recipe.getOutput())), "产物不可用: {item}"));
+        }
         int outputSlot = validSlot(gui.getInt("output.slot", 13), size);
         List<String> outputAppend = expandLines(player, snapshot, gui.getStringList("output.append-lore"), ph);
         output = items.style(output, null, null, outputAppend, null, null, null);
@@ -152,7 +157,10 @@ public final class GuiService {
                                       ConfigSnapshot snapshot, RenderContext context) {
         ItemRef ref = recipe.getDisplayItem() != null ? recipe.getDisplayItem() : recipe.getOutput();
         ItemStack generated = items.generate(player, ref, 1);
-        ItemStack base = generated == null ? items.unavailableItem("物品不可用: " + ref) : generated;
+        ItemStack base = generated == null
+                ? items.unavailableItem(snapshot.formatMessage("gui.unavailable-item",
+                        Collections.singletonMap("item", String.valueOf(ref)), "物品不可用: {item}"))
+                : generated;
 
         ItemStack outputForName = ref.equals(recipe.getOutput()) ? generated : items.generate(player, recipe.getOutput(), 1);
         Map<String, String> ph = recipePlaceholders(player, recipe, snapshot, context, outputForName);
@@ -167,7 +175,7 @@ public final class GuiService {
             if ("{materials}".equals(trimmed)) {
                 combinedLore.addAll(buildMaterialLines(player, recipe, gui, snapshot, ph, context));
             } else if ("{currencies}".equals(trimmed)) {
-                combinedLore.addAll(buildCurrencyLines(recipe, gui, context));
+                combinedLore.addAll(buildCurrencyLines(recipe, gui, snapshot, context));
             } else {
                 combinedLore.add(applyPapi(player, snapshot, PlaceholderUtil.apply(line, ph)));
             }
@@ -179,7 +187,9 @@ public final class GuiService {
                                             ConfigSnapshot snapshot, Map<String, String> basePh,
                                             RenderContext context) {
         List<RecipeMaterial> materials = recipe.getMaterials();
-        if (materials.isEmpty()) return Collections.singletonList("&7- 无材料消耗");
+        if (materials.isEmpty()) {
+            return Collections.singletonList(snapshot.getMessage("gui.no-materials", "&7- 无材料消耗"));
+        }
 
         String format = gui.getString("recipe-icon.material-line", "&7- {status} {material_name} x{required} ({owned})");
         String enough = gui.getString("recipe-icon.material-enough", "&a✔");
@@ -200,12 +210,16 @@ public final class GuiService {
         return lines;
     }
 
-    private List<String> buildCurrencyLines(Recipe recipe, YamlConfiguration gui, RenderContext context) {
+    private List<String> buildCurrencyLines(Recipe recipe, YamlConfiguration gui,
+                                            ConfigSnapshot snapshot, RenderContext context) {
         List<CurrencyCost> costs = recipe.getCosts();
-        if (costs.isEmpty()) return Collections.singletonList("&7- 无额外货币消耗");
+        if (costs.isEmpty()) {
+            return Collections.singletonList(snapshot.getMessage("gui.no-currencies", "&7- 无额外货币消耗"));
+        }
 
-        String format = gui.getString("recipe-icon.currency-line",
+        String defaultFormat = snapshot.getMessage("gui.currency-line-default",
                 "&7- {status} &f{currency} &6{cost} &7(余额 {balance})");
+        String format = gui.getString("recipe-icon.currency-line", defaultFormat);
         String enough = gui.getString("recipe-icon.material-enough", "&a✔");
         String missing = gui.getString("recipe-icon.material-missing", "&c✘");
 
@@ -239,9 +253,14 @@ public final class GuiService {
             ph.put("missing", String.valueOf(Math.max(0, material.getAmount() - owned)));
             ph.put("material_name", context.materialName(material, stack));
             ph.put("material-status", gui.getString(owned >= material.getAmount() ? "materials.enough" : "materials.missing",
-                    owned >= material.getAmount() ? "&a✔ 材料足够" : "&c✘ 材料不足"));
+                    owned >= material.getAmount()
+                            ? snapshot.getMessage("gui.material-enough-default", "&a✔ 材料足够")
+                            : snapshot.getMessage("gui.material-missing-default", "&c✘ 材料不足")));
 
-            if (stack == null) stack = items.unavailableItem("材料不可用: " + material.getItem());
+            if (stack == null) {
+                stack = items.unavailableItem(snapshot.formatMessage("gui.unavailable-material",
+                        Collections.singletonMap("item", String.valueOf(material.getItem())), "材料不可用: {item}"));
+            }
             List<String> append = expandLines(player, snapshot, gui.getStringList("materials.append-lore"), ph);
             stack = items.style(stack, null, null, append, null, null, null);
             int slot = slots.get(i);
@@ -270,11 +289,14 @@ public final class GuiService {
         ph.put("money", economy.format(recipe.getMoney()));
         ph.put("balance", context.showBalance ? (vaultAvail ? economy.format(vaultBal) : "N/A") : "-");
         if (recipe.getMoney() <= 0D) {
-            ph.put("money-status", snapshot.getMainGui().getString("recipe-icon.money-disabled", "&7无需金币"));
+            ph.put("money-status", snapshot.getMainGui().getString("recipe-icon.money-disabled",
+                    snapshot.getMessage("gui.money-disabled-default", "&7无需金币")));
         } else if (vaultAvail && vaultBal + 1.0E-9D >= recipe.getMoney()) {
-            ph.put("money-status", snapshot.getMainGui().getString("recipe-icon.money-enough", "&a✔ 金币足够"));
+            ph.put("money-status", snapshot.getMainGui().getString("recipe-icon.money-enough",
+                    snapshot.getMessage("gui.money-enough-default", "&a✔ 金币足够")));
         } else {
-            ph.put("money-status", snapshot.getMainGui().getString("recipe-icon.money-missing", "&c✘ 金币不足"));
+            ph.put("money-status", snapshot.getMainGui().getString("recipe-icon.money-missing",
+                    snapshot.getMessage("gui.money-missing-default", "&c✘ 金币不足")));
         }
 
         if (recipe.getPoints() > 0D) {
@@ -283,8 +305,10 @@ public final class GuiService {
             ph.put("points", economy.format("playerpoints", "", recipe.getPoints()));
             ph.put("points-balance", context.showBalance ? (ppAvail ? economy.format("playerpoints", "", ppBal) : "N/A") : "-");
             ph.put("points-status", ppAvail && ppBal + 1.0E-9D >= recipe.getPoints()
-                    ? snapshot.getMainGui().getString("recipe-icon.points-enough", "&a✔ 点券足够")
-                    : snapshot.getMainGui().getString("recipe-icon.points-missing", "&c✘ 点券不足"));
+                    ? snapshot.getMainGui().getString("recipe-icon.points-enough",
+                            snapshot.getMessage("gui.points-enough-default", "&a✔ 点券足够"))
+                    : snapshot.getMainGui().getString("recipe-icon.points-missing",
+                            snapshot.getMessage("gui.points-missing-default", "&c✘ 点券不足")));
         } else {
             ph.put("points", "0");
             ph.put("points-balance", "-");
@@ -353,7 +377,10 @@ public final class GuiService {
             legacyData = null;
         }
         ItemStack base = items.generate(player, ref, 1);
-        if (base == null) base = items.unavailableItem("GUI 物品不可用: " + ref);
+        if (base == null) {
+            base = items.unavailableItem(snapshot.formatMessage("gui.unavailable-gui-item",
+                    Collections.singletonMap("item", String.valueOf(ref)), "GUI 物品不可用: {item}"));
+        }
         List<String> replace = gui.contains(path + ".lore") ? expandLines(player, snapshot, gui.getStringList(path + ".lore"), ph) : null;
         List<String> append = gui.contains(path + ".append-lore") ? expandLines(player, snapshot, gui.getStringList(path + ".append-lore"), ph) : null;
         Integer model = gui.contains(path + ".custom-model-data") ? gui.getInt(path + ".custom-model-data") : null;
@@ -370,7 +397,10 @@ public final class GuiService {
             legacyData = null;
         }
         ItemStack base = items.generate(player, ref, 1);
-        if (base == null) base = items.unavailableItem("GUI 物品不可用: " + ref);
+        if (base == null) {
+            base = items.unavailableItem(snapshot.formatMessage("gui.unavailable-gui-item",
+                    Collections.singletonMap("item", String.valueOf(ref)), "GUI 物品不可用: {item}"));
+        }
         List<String> replace = gui.contains(path + ".lore") ? expandLines(player, snapshot, gui.getStringList(path + ".lore"), ph) : null;
         List<String> append = gui.contains(path + ".append-lore") ? expandLines(player, snapshot, gui.getStringList(path + ".append-lore"), ph) : null;
         Integer model = gui.contains(path + ".custom-model-data") ? gui.getInt(path + ".custom-model-data", 0) : null;

@@ -12,6 +12,7 @@ import shitbotteam.forge.item.ItemService;
 import shitbotteam.forge.model.ItemRef;
 import shitbotteam.forge.model.Recipe;
 import shitbotteam.forge.model.RecipeMaterial;
+import shitbotteam.forge.util.ColorUtil;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -70,7 +71,10 @@ public final class ForgeCommand implements CommandExecutor, TabCompleter {
             case "providers":
                 return handleProviders(sender);
             default:
-                sender.sendMessage("/" + label + " | open [配方ID] | reload | check | debug | providers");
+                sender.sendMessage(ColorUtil.color(plugin.getSnapshot().formatMessage(
+                        "command-usage",
+                        Collections.singletonMap("label", label),
+                        "&7/{label} | open [配方ID] | reload | check | debug | providers")));
                 return true;
         }
     }
@@ -116,27 +120,29 @@ public final class ForgeCommand implements CommandExecutor, TabCompleter {
             plugin.sendMessage(sender, "no-permission", Collections.emptyMap());
             return true;
         }
-        sender.sendMessage("§8[§6ShitForge§8] §7MC=§f" + VersionUtil.versionString()
-                + " §7Folia=§f" + VersionUtil.isFolia()
-                + " §7PAPI=§f" + plugin.getPlaceholderHook().isAvailable());
+        Map<String, String> headerPh = new LinkedHashMap<>(4);
+        headerPh.put("mc", VersionUtil.versionString());
+        headerPh.put("folia", String.valueOf(VersionUtil.isFolia()));
+        headerPh.put("papi", String.valueOf(plugin.getPlaceholderHook().isAvailable()));
+        plugin.sendMessage(sender, "providers-header", headerPh);
 
-        StringBuilder itemList = new StringBuilder("§8[§6ShitForge§8] §7物品适配: ");
+        StringBuilder itemList = new StringBuilder();
         boolean first = true;
         for (ItemProvider provider : items.providers().values()) {
-            if (!first) itemList.append("§7, ");
-            itemList.append(provider.isAvailable() ? "§a" : "§8").append(provider.displayName());
+            if (!first) itemList.append("&7, ");
+            itemList.append(provider.isAvailable() ? "&a" : "&8").append(provider.displayName());
             first = false;
         }
-        sender.sendMessage(itemList.toString());
+        plugin.sendMessage(sender, "providers-items", Collections.singletonMap("list", itemList.toString()));
 
-        StringBuilder ecoList = new StringBuilder("§8[§6ShitForge§8] §7经济适配: ");
+        StringBuilder ecoList = new StringBuilder();
         first = true;
         for (EconomyProvider provider : economy.providers().values()) {
-            if (!first) ecoList.append("§7, ");
-            ecoList.append(provider.isAvailable() ? "§a" : "§8").append(provider.displayName());
+            if (!first) ecoList.append("&7, ");
+            ecoList.append(provider.isAvailable() ? "&a" : "&8").append(provider.displayName());
             first = false;
         }
-        sender.sendMessage(ecoList.toString());
+        plugin.sendMessage(sender, "providers-economy", Collections.singletonMap("list", ecoList.toString()));
         return true;
     }
 
@@ -151,7 +157,7 @@ public final class ForgeCommand implements CommandExecutor, TabCompleter {
         for (ItemRef ref : refs) {
             if (items.matches(stack, ref)) return ref.toString();
         }
-        return "未匹配到当前已加载配方中的物品";
+        return plugin.getSnapshot().getMessage("debug-unknown-item", "未匹配到当前已加载配方中的物品");
     }
 
     @Override

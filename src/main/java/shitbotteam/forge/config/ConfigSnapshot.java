@@ -2,6 +2,7 @@ package shitbotteam.forge.config;
 
 import shitbotteam.forge.model.ItemRef;
 import shitbotteam.forge.model.Recipe;
+import shitbotteam.forge.util.PlaceholderUtil;
 import shitbotteam.forge.util.SlotParser;
 import org.bukkit.configuration.file.YamlConfiguration;
 
@@ -39,6 +40,7 @@ public final class ConfigSnapshot {
     private final boolean asyncReload;
     private final boolean auditLogEnabled;
     private final boolean placeholdersEnabled;
+    private final String language;
     private final String prefix;
     private final Map<String, List<String>> providerPrefixes;
 
@@ -53,6 +55,18 @@ public final class ConfigSnapshot {
                           Map<String, YamlConfiguration> recipeGuis,
                           Map<String, Recipe> recipesById,
                           Map<String, List<String>> providerPrefixes) {
+        this(config, messages, mainGui, forgeDefault, recipeGuis, recipesById, providerPrefixes,
+                ConfigManager.sanitizeLangCode(config == null ? null : config.getString("settings.lang", ConfigManager.DEFAULT_LANG)));
+    }
+
+    public ConfigSnapshot(YamlConfiguration config,
+                          YamlConfiguration messages,
+                          YamlConfiguration mainGui,
+                          YamlConfiguration forgeDefault,
+                          Map<String, YamlConfiguration> recipeGuis,
+                          Map<String, Recipe> recipesById,
+                          Map<String, List<String>> providerPrefixes,
+                          String language) {
         this.config = config;
         this.messages = messages;
         this.mainGui = mainGui;
@@ -68,6 +82,7 @@ public final class ConfigSnapshot {
         this.asyncReload = config.getBoolean("reload.async", true);
         this.auditLogEnabled = config.getBoolean("audit-log.enabled", true);
         this.placeholdersEnabled = config.getBoolean("hooks.placeholderapi", true);
+        this.language = ConfigManager.sanitizeLangCode(language);
         this.prefix = messages.getString("prefix", "&8[&6ShitForge&8] &r");
 
         List<Recipe> enabled = new ArrayList<>();
@@ -108,7 +123,17 @@ public final class ConfigSnapshot {
     public boolean isAsyncReload() { return asyncReload; }
     public boolean isAuditLogEnabled() { return auditLogEnabled; }
     public boolean isPlaceholdersEnabled() { return placeholdersEnabled; }
+    public String getLanguage() { return language; }
     public String getPrefix() { return prefix; }
+
+    public String getMessage(String key, String fallback) {
+        String value = messages.getString(key);
+        return value != null ? value : fallback;
+    }
+
+    public String formatMessage(String key, Map<String, String> placeholders, String fallback) {
+        return PlaceholderUtil.apply(getMessage(key, fallback), placeholders);
+    }
 
     public List<Recipe> getRecipesForPage(int page) {
         List<Recipe> recipes = recipesByPage.get(page);
