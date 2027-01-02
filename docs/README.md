@@ -1,6 +1,6 @@
 # ShitForge 文档
 
-ShitForge 支持 Minecraft 1.7.10 – 26.4（Spigot、Paper、Purpur、Folia）。安装包见 [Releases](https://github.com/ShitBot-Team/ShitForge/releases)，可视化编辑配置见[在线配置编辑器](https://hutuyee.github.io/docs/shitforge/editor.html)。
+ShitForge 支持 Minecraft Bukkit 1.7.10 – 26.4。Jar包见 [Releases](https://github.com/ShitBot-Team/ShitForge/releases)，可视化编辑配置见[在线配置编辑器](https://hutuyee.github.io/docs/shitforge/editor.html)。
 
 ## 目录结构
 
@@ -19,10 +19,6 @@ plugins/ShitForge/
 ├─ recipe-guis/          # 单配方界面的覆写文件，只写差异部分
 └─ logs/                 # 每日锻造日志（成功、回滚、异常）
 ```
-
-从旧版本升级时注意：提示语已经从 `messages.yml` 移到 `lang/` 文件夹。旧的 `messages.yml` 仍会被读取用来补齐缺失项，后台会打印一条提示，建议之后统一改 `lang/zh_CN.yml`。
-
-自带的 `recipes/normal_upgrade_8.yml` 和 `recipe-guis/normal_upgrade_8.yml` 是示例配方，正式使用前可以删掉。
 
 ## 阅读顺序
 

@@ -101,7 +101,21 @@ recipe-icon:
 - `currency-line` 可用：`{status}`、`{currency}`、`{cost}`、`{balance}`
 - 第二层 `materials.append-lore` 可用：`{material_name}`、`{required}`、`{owned}`、`{missing}`、`{material-status}`（文字在同级 `enough` / `missing` 里改）
 
-装了 PlaceholderAPI 后，标题、名称、Lore 和消息里都可以直接写 `%...%`。ShitForge 对外提供三个变量：`%shitforge_recipe_count%`（已启用配方数）、`%shitforge_max_page%`（最大页码）、`%shitforge_recipe_exists_<配方ID>%`（配方是否存在且启用）。
+## PlaceholderAPI 变量
+
+安装并启用 PlaceholderAPI 后，ShitForge 会自动注册标识符为 `shitforge` 的扩展（`persist = true`，执行 `/papi reload` 不会被卸载），且**所有变量均为全局状态、不依赖特定玩家**（控制台、全息图、记分板等场景均可使用）。
+
+| 变量 | 返回类型 | 说明 | 大小写 | 示例 |
+| --- | --- | --- | --- | --- |
+| `%shitforge_recipe_count%` | 整数字符串 | 当前**已启用**的配方数量（`enabled: false` 不计入） | 不区分大小写 | `1` |
+| `%shitforge_max_page%` | 整数字符串 | 已启用配方中的最大 `page` 页码（无启用配方时最小为 `1`） | 不区分大小写 | `1` |
+| `%shitforge_recipe_exists_<id>%` | `true` / `false` | 指定配方 ID 是否存在且处于启用状态（不存在或 `enabled: false` 均返回 `false`） | 前缀与 `<id>` 均区分大小写 | `%shitforge_recipe_exists_normal_upgrade_8%` → `true` |
+
+注意事项：
+- 执行 `/forge reload` 后，变量返回值会立即读取新配置快照，无需重启。
+- 未知的 `%shitforge_...%` 子参数会原样保留占位符文本（扩展返回 `null`）。
+- 配置尚未就绪时会返回空字符串。
+- 在标题、名称、Lore 和 `lang/*.yml` 消息里都可以直接使用其他插件提供的 PlaceholderAPI 变量（如 `%player_name%`、`%vault_eco_balance%` 等）。
 
 ## 语言与提示语
 
