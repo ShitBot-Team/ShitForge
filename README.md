@@ -46,6 +46,6 @@ ShitForge 是一个轻量的双层锻造菜单插件，支持 Minecraft Bukkit 1
 
 ## 构建与许可
 
-JDK 8+ 和 Maven，运行 `mvn clean package`，产物在 `target/ShitForge-*.jar`。
+JDK 8+ 和 Maven，运行 `mvn clean package`，产物在 `target/ShitForge-*.jar`
 
-[AGPL-3.0](LICENSE)。
+[AGPL-3.0](LICENSE)
