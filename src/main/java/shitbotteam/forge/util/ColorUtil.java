@@ -35,11 +35,15 @@ public final class ColorUtil {
     }
 
     public static String plainItemName(ItemStack stack) {
-        if (stack == null) return "未知物品";
+        return plainItemName(stack, "");
+    }
+
+    public static String plainItemName(ItemStack stack, String unknownFallback) {
+        if (stack == null) return unknownFallback == null ? "" : unknownFallback;
         ItemMeta meta = stack.getItemMeta();
         if (meta != null && meta.hasDisplayName()) return meta.getDisplayName();
         Material type = stack.getType();
-        if (type == null) return "未知物品";
+        if (type == null) return unknownFallback == null ? "" : unknownFallback;
         int ordinal = type.ordinal();
         return ordinal >= 0 && ordinal < MATERIAL_NAMES.length ? MATERIAL_NAMES[ordinal] : formatMaterialName(type.name());
     }

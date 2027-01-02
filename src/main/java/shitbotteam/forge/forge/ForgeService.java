@@ -25,6 +25,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.logging.Level;
 
 /**
  * Atomic per-player forge transaction executor.
@@ -155,14 +156,18 @@ public final class ForgeService {
                     + ",costs=" + costs);
 
             Map<String, String> ph = new LinkedHashMap<>();
-            ph.put("item", ColorUtil.plainItemName(outputPrototype));
+            ph.put("item", ColorUtil.plainItemName(outputPrototype, config.getMessage("values.unknown-item")));
             ph.put("amount", String.valueOf(recipe.getOutputAmount()));
             ph.put("cost", costText);
             return ForgeResult.ok("forge-success", ph);
         } catch (Throwable t) {
             rollback(player, playerInventory, snapshot, withdrawn, recipe);
             audit(config, player, recipe, "ERROR", "exception=" + t.getClass().getSimpleName() + ":" + t.getMessage());
-            plugin.getLogger().severe("锻造事务异常，玩家=" + player.getName() + ", recipe=" + recipe.getId() + ": " + t.getMessage());
+            Map<String, String> errPh = new LinkedHashMap<>(4);
+            errPh.put("player", player.getName());
+            errPh.put("recipe", recipe.getId());
+            errPh.put("error", String.valueOf(t.getMessage()));
+            plugin.log(Level.SEVERE, "log.forge-exception", errPh);
             return ForgeResult.fail("forge-failed");
         }
     }
@@ -172,13 +177,19 @@ public final class ForgeService {
         try {
             InventoryCompat.setStorageContents(inventory, snapshot);
         } catch (Throwable t) {
-            plugin.getLogger().severe("严重：背包快照回滚失败，玩家=" + player.getName() + ", recipe=" + recipe.getId());
+            Map<String, String> errPh = new LinkedHashMap<>(2);
+            errPh.put("player", player.getName());
+            errPh.put("recipe", recipe.getId());
+            plugin.log(Level.SEVERE, "log.rollback-inventory-failed", errPh);
         }
         for (int i = withdrawn.size() - 1; i >= 0; i--) {
             CurrencyCost cost = withdrawn.get(i);
             if (!economy.deposit(player, cost)) {
-                plugin.getLogger().severe("严重：货币回滚失败，玩家=" + player.getName()
-                        + ", recipe=" + recipe.getId() + ", cost=" + cost);
+                Map<String, String> errPh = new LinkedHashMap<>(4);
+                errPh.put("player", player.getName());
+                errPh.put("recipe", recipe.getId());
+                errPh.put("cost", String.valueOf(cost));
+                plugin.log(Level.SEVERE, "log.rollback-currency-failed", errPh);
             }
         }
     }
@@ -274,7 +285,9 @@ public final class ForgeService {
             }
         }
         ItemStack display = items.generate(player, ref, 1);
-        return display == null ? ref.toString() : ColorUtil.plainItemName(display);
+        return display == null
+                ? ref.toString()
+                : ColorUtil.plainItemName(display, plugin.getSnapshot().getMessage("values.unknown-item"));
     }
 
     private String formatAllCosts(List<CurrencyCost> costs) {

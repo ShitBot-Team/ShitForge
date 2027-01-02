@@ -24,7 +24,7 @@ public final class VaultEconomyProvider implements EconomyProvider {
     @Override
     public String displayName() {
         Economy current = economy;
-        return current == null ? "Vault(无)" : current.getName();
+        return current == null ? "Vault" : current.getName();
     }
 
     @Override

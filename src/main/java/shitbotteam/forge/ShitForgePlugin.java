@@ -27,6 +27,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.logging.Level;
 
 public final class ShitForgePlugin extends JavaPlugin {
     private volatile ConfigSnapshot snapshot;
@@ -48,6 +49,7 @@ public final class ShitForgePlugin extends JavaPlugin {
         snapshot = configManager.loadFromDisk();
 
         auditLogger = new AuditLogger(getDataFolder(), getLogger());
+        auditLogger.setMessageFormatter(this::formatLog);
         if (snapshot.isAuditLogEnabled()) auditLogger.start();
 
         itemService = new ItemService();
@@ -71,12 +73,17 @@ public final class ShitForgePlugin extends JavaPlugin {
         pageCommandManager = new PageCommandManager(this, guiService);
         pageCommandManager.reload();
 
-        getLogger().info("ShitForge 已启用 | MC=" + VersionUtil.versionString()
-                + ", Folia=" + scheduler.isFolia()
-                + ", Lang=" + snapshot.getLanguage()
-                + ", 配方=" + snapshot.getRecipesById().size()
-                + ", Vault=" + economyService.providerName()
-                + ", PAPI=" + placeholderHook.isAvailable());
+        Map<String, String> ph = new LinkedHashMap<>(10);
+        ph.put("version", getDescription().getVersion());
+        ph.put("mc", VersionUtil.versionString());
+        ph.put("folia", formatBoolean(scheduler.isFolia()));
+        ph.put("lang", snapshot.getLanguage());
+        ph.put("recipes", String.valueOf(snapshot.getRecipesById().size()));
+        ph.put("recipes_enabled", String.valueOf(snapshot.getSortedRecipes().size()));
+        ph.put("pages", String.valueOf(snapshot.getMaxPage()));
+        ph.put("vault", formatVaultName());
+        ph.put("papi", formatBoolean(placeholderHook.isAvailable()));
+        log(Level.INFO, "log.enabled", ph);
     }
 
     @Override
@@ -103,7 +110,10 @@ public final class ShitForgePlugin extends JavaPlugin {
                     player.closeInventory();
                 }
             } catch (Throwable t) {
-                getLogger().warning("关闭 " + player.getName() + " 的锻造界面失败: " + t.getMessage());
+                Map<String, String> ph = new LinkedHashMap<>(2);
+                ph.put("player", player.getName());
+                ph.put("error", String.valueOf(t.getMessage()));
+                log(Level.WARNING, "log.gui-close-failed", ph);
             }
         }
     }
@@ -122,7 +132,8 @@ public final class ShitForgePlugin extends JavaPlugin {
             try {
                 applyReload(configManager.loadFromDisk(), sender);
             } catch (Throwable t) {
-                getLogger().severe("配置重载失败: " + t.getMessage());
+                log(Level.SEVERE, "log.reload-failed",
+                        Collections.singletonMap("error", String.valueOf(t.getMessage())));
                 sendMessage(sender, "reload-fail", Collections.emptyMap());
             }
             return;
@@ -133,7 +144,8 @@ public final class ShitForgePlugin extends JavaPlugin {
                 ConfigSnapshot loaded = configManager.loadFromDisk();
                 scheduler.runGlobal(() -> applyReload(loaded, sender));
             } catch (Throwable t) {
-                getLogger().severe("异步读取配置失败: " + t.getMessage());
+                log(Level.SEVERE, "log.reload-async-failed",
+                        Collections.singletonMap("error", String.valueOf(t.getMessage())));
                 scheduler.runSender(sender, () -> sendMessage(sender, "reload-fail", Collections.emptyMap()));
             }
         });
@@ -151,18 +163,49 @@ public final class ShitForgePlugin extends JavaPlugin {
         scheduler.runSender(sender, () -> sendMessage(sender, "reload-ok", ph));
     }
 
+    public String formatBoolean(boolean value) {
+        ConfigSnapshot current = snapshot;
+        if (current == null) return String.valueOf(value);
+        return current.getMessage(value ? "values.true" : "values.false", String.valueOf(value));
+    }
+
+    public String formatVaultName() {
+        ConfigSnapshot current = snapshot;
+        if (economyService != null && economyService.isAvailable("vault")) {
+            String name = economyService.providerName();
+            if (name != null && !name.isEmpty()) return name;
+        }
+        return current == null ? "" : current.getMessage("values.none");
+    }
+
+    public String formatLog(String key, Map<String, String> placeholders) {
+        ConfigSnapshot current = snapshot;
+        if (current == null) return key;
+        return current.formatMessage(key, placeholders);
+    }
+
+    public void log(Level level, String key, Map<String, String> placeholders) {
+        ConfigSnapshot current = snapshot;
+        if (current == null || level == null) return;
+        for (String line : current.formatMessageLines(key, placeholders)) {
+            getLogger().log(level, line);
+        }
+    }
+
     public void sendMessage(CommandSender sender, String key, Map<String, String> placeholders) {
+        sendMessage(sender, key, placeholders, true);
+    }
+
+    public void sendMessage(CommandSender sender, String key, Map<String, String> placeholders, boolean withPrefix) {
         ConfigSnapshot current = snapshot;
         if (current == null || sender == null) return;
-        String raw = current.getMessages().getString(key);
-        if (raw == null) {
-            raw = current.formatMessage("missing-message",
-                    Collections.singletonMap("key", key), "&c缺少消息配置: {key}");
+        String prefix = withPrefix ? current.getPrefix() : "";
+        for (String raw : current.getMessageLines(key)) {
+            String text = prefix + PlaceholderUtil.apply(raw, placeholders);
+            if (sender instanceof Player && current.isPlaceholdersEnabled()) {
+                text = placeholderHook.apply((Player) sender, text);
+            }
+            sender.sendMessage(ColorUtil.color(text));
         }
-        String text = current.getPrefix() + PlaceholderUtil.apply(raw, placeholders);
-        if (sender instanceof Player && current.isPlaceholdersEnabled()) {
-            text = placeholderHook.apply((Player) sender, text);
-        }
-        sender.sendMessage(ColorUtil.color(text));
     }
 }

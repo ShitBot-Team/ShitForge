@@ -97,7 +97,7 @@ public final class EconomyService implements Listener {
 
     public String providerName() {
         EconomyProvider vault = provider("vault");
-        return vault == null ? "无" : vault.displayName();
+        return (vault == null || !vault.isAvailable()) ? "" : vault.displayName();
     }
 
     public double balance(Player player) {

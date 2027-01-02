@@ -3,6 +3,7 @@ package shitbotteam.forge.command;
 import shitbotteam.forge.ShitForgePlugin;
 import shitbotteam.forge.compat.InventoryCompat;
 import shitbotteam.forge.compat.VersionUtil;
+import shitbotteam.forge.config.ConfigSnapshot;
 import shitbotteam.forge.config.ConfigValidator;
 import shitbotteam.forge.economy.EconomyProvider;
 import shitbotteam.forge.economy.EconomyService;
@@ -12,7 +13,7 @@ import shitbotteam.forge.item.ItemService;
 import shitbotteam.forge.model.ItemRef;
 import shitbotteam.forge.model.Recipe;
 import shitbotteam.forge.model.RecipeMaterial;
-import shitbotteam.forge.util.ColorUtil;
+import shitbotteam.forge.util.PlaceholderUtil;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -71,10 +72,8 @@ public final class ForgeCommand implements CommandExecutor, TabCompleter {
             case "providers":
                 return handleProviders(sender);
             default:
-                sender.sendMessage(ColorUtil.color(plugin.getSnapshot().formatMessage(
-                        "command-usage",
-                        Collections.singletonMap("label", label),
-                        "&7/{label} | open [配方ID] | reload | check | debug | providers")));
+                plugin.sendMessage(sender, "command-usage",
+                        Collections.singletonMap("label", label), false);
                 return true;
         }
     }
@@ -120,17 +119,26 @@ public final class ForgeCommand implements CommandExecutor, TabCompleter {
             plugin.sendMessage(sender, "no-permission", Collections.emptyMap());
             return true;
         }
-        Map<String, String> headerPh = new LinkedHashMap<>(4);
+        ConfigSnapshot snapshot = plugin.getSnapshot();
+        Map<String, String> headerPh = new LinkedHashMap<>(8);
         headerPh.put("mc", VersionUtil.versionString());
-        headerPh.put("folia", String.valueOf(VersionUtil.isFolia()));
-        headerPh.put("papi", String.valueOf(plugin.getPlaceholderHook().isAvailable()));
+        headerPh.put("folia", plugin.formatBoolean(VersionUtil.isFolia()));
+        headerPh.put("papi", plugin.formatBoolean(plugin.getPlaceholderHook().isAvailable()));
+        headerPh.put("lang", snapshot.getLanguage());
+        headerPh.put("recipes", String.valueOf(snapshot.getRecipesById().size()));
+        headerPh.put("pages", String.valueOf(snapshot.getMaxPage()));
         plugin.sendMessage(sender, "providers-header", headerPh);
+
+        String separator = snapshot.getMessage("providers-separator");
+        String availableTpl = snapshot.getMessage("providers-entry-available");
+        String unavailableTpl = snapshot.getMessage("providers-entry-unavailable");
 
         StringBuilder itemList = new StringBuilder();
         boolean first = true;
         for (ItemProvider provider : items.providers().values()) {
-            if (!first) itemList.append("&7, ");
-            itemList.append(provider.isAvailable() ? "&a" : "&8").append(provider.displayName());
+            if (!first) itemList.append(separator);
+            String tpl = provider.isAvailable() ? availableTpl : unavailableTpl;
+            itemList.append(PlaceholderUtil.apply(tpl, Collections.singletonMap("name", provider.displayName())));
             first = false;
         }
         plugin.sendMessage(sender, "providers-items", Collections.singletonMap("list", itemList.toString()));
@@ -138,8 +146,9 @@ public final class ForgeCommand implements CommandExecutor, TabCompleter {
         StringBuilder ecoList = new StringBuilder();
         first = true;
         for (EconomyProvider provider : economy.providers().values()) {
-            if (!first) ecoList.append("&7, ");
-            ecoList.append(provider.isAvailable() ? "&a" : "&8").append(provider.displayName());
+            if (!first) ecoList.append(separator);
+            String tpl = provider.isAvailable() ? availableTpl : unavailableTpl;
+            ecoList.append(PlaceholderUtil.apply(tpl, Collections.singletonMap("name", provider.displayName())));
             first = false;
         }
         plugin.sendMessage(sender, "providers-economy", Collections.singletonMap("list", ecoList.toString()));
@@ -147,7 +156,9 @@ public final class ForgeCommand implements CommandExecutor, TabCompleter {
     }
 
     private String identifyKnown(ItemStack stack) {
-        if (InventoryCompat.isAir(stack)) return "AIR";
+        if (InventoryCompat.isAir(stack)) {
+            return plugin.getSnapshot().getMessage("debug-air-item");
+        }
         Set<ItemRef> refs = new LinkedHashSet<>();
         for (Recipe recipe : plugin.getSnapshot().getRecipesById().values()) {
             refs.add(recipe.getOutput());
@@ -157,7 +168,7 @@ public final class ForgeCommand implements CommandExecutor, TabCompleter {
         for (ItemRef ref : refs) {
             if (items.matches(stack, ref)) return ref.toString();
         }
-        return plugin.getSnapshot().getMessage("debug-unknown-item", "未匹配到当前已加载配方中的物品");
+        return plugin.getSnapshot().getMessage("debug-unknown-item");
     }
 
     @Override

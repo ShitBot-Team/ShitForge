@@ -1,26 +1,48 @@
 # ShitForge English Language File (en_US)
 # Supports & color codes and &#RRGGBB hex colors (1.16+).
 # Set settings.lang: "en_US" in config.yml to activate, then run /forge reload.
+# Any message can be changed to a YAML list for multi-line output (e.g. log.enabled, command-usage).
 
 prefix: "&8[&6ShitForge&8] &r"
 missing-message: "&cMissing message key: {key}"
 
+# Common display values
+values:
+  none: "None"
+  true: "Yes"
+  false: "No"
+  not-available: "N/A"
+  unknown-item: "Unknown Item"
+
 # General and command messages
 no-permission: "&cYou do not have permission to do that."
 player-only: "&cThis command can only be executed by a player."
-command-usage: "&7/{label} | open [recipeId] | reload | check | debug | providers"
+command-usage:
+  - "&8&m------------------------------"
+  - "&6ShitForge &7Command Help"
+  - "&e/{label} &7- Open the main forge GUI"
+  - "&e/{label} open [recipeId] &7- Open a specific recipe GUI"
+  - "&e/{label} reload &7- Reload configs and language asynchronously"
+  - "&e/{label} check &7- Validate recipes and GUI configuration"
+  - "&e/{label} debug &7- Identify the held item match ID"
+  - "&e/{label} providers &7- Show server version and hook status"
+  - "&8&m------------------------------"
 reload-start: "&7Reloading configuration asynchronously..."
 reload-ok: "&aConfiguration reloaded. Loaded &e{count} &arecipes."
 reload-fail: "&cReload failed. Check the server console for details."
 check-start: "&7Validating recipes and GUI configuration asynchronously..."
 debug-hand: "&7Held item match: &f{item}"
+debug-air-item: "AIR"
 debug-unknown-item: "No matching item in loaded recipes"
 page-command-description: "Open forge GUI page {page}"
 
 # Provider status (/forge providers)
-providers-header: "&7MC=&f{mc} &7Folia=&f{folia} &7PAPI=&f{papi}"
+providers-header: "&7MC=&f{mc} &7| Folia=&f{folia} &7| PAPI=&f{papi}"
 providers-items: "&7Item providers: {list}"
 providers-economy: "&7Economy providers: {list}"
+providers-separator: "&7, "
+providers-entry-available: "&a{name}"
+providers-entry-unavailable: "&8{name}"
 
 # Forge transaction messages
 recipe-missing: "&cThis forge recipe does not exist or is disabled."
@@ -41,7 +63,11 @@ gui:
   recipe-title-default: "&8Forge - {recipe_name}"
   no-materials: "&7- No materials required"
   no-currencies: "&7- No extra currency required"
+  material-line-default: "&7- {status} {material_name} x{required} ({owned})"
   currency-line-default: "&7- {status} &f{currency} &6{cost} &7(bal {balance})"
+  status-enough-symbol: "&a✔"
+  status-missing-symbol: "&c✘"
+  status-unknown-symbol: "&7•"
   material-enough-default: "&a✔ Enough materials"
   material-missing-default: "&c✘ Missing materials"
   money-disabled-default: "&7No money required"
@@ -56,6 +82,7 @@ gui:
 
 # Configuration check report (/forge check)
 check:
+  console-line: "[Check][{scope}] {message}"
   summary: "{color}Check complete&7: enabled=&f{enabled} &7disabled=&f{disabled} &7pages=&f{pages} &7errors=&c{errors} &7warnings=&e{warnings}"
   issue-line: "&7- {tag} &f{scope}&7: {message}"
   more: "&7... {count} more detail(s) printed to console."
@@ -80,3 +107,39 @@ check:
     item-vanilla-invalid: "Invalid vanilla material or AIR"
     item-generate-empty: "Generated empty without player context; verify the ID exists or check player placeholders"
     economy-provider-unavailable: "Economy provider is currently unavailable"
+
+# Console logs (plain text, supports YAML lists for multi-line output)
+log:
+  enabled:
+    - "=============================="
+    - "ShitForge v{version} enabled"
+    - "  Minecraft: {mc}"
+    - "  Folia: {folia}"
+    - "  Language: {lang}"
+    - "  Recipes: {recipes} (enabled: {recipes_enabled}, pages: {pages})"
+    - "  Vault: {vault}"
+    - "  PlaceholderAPI: {papi}"
+    - "=============================="
+  gui-close-failed: "Failed to close forge GUI for {player}: {error}"
+  reload-failed: "Failed to reload configuration: {error}"
+  reload-async-failed: "Failed to load configuration asynchronously: {error}"
+  page-command-no-map: "Could not access Bukkit CommandMap; standalone page commands were not registered."
+  page-command-format-missing-page: "page-commands.command-format must contain {page} when multiple pages exist."
+  page-command-invalid-name: "Skipped standalone command for page {page}: invalid name '{name}'"
+  page-command-conflict: "Page command /{name} conflicted with another plugin; still accessible via /{prefix}:{name}."
+  page-commands-registered: "Registered {count} standalone page command(s) ({pages} page(s) total)."
+  recipe-duplicate: "[PageDebug] Duplicate recipe ID '{id}': {previous} overridden by {current}."
+  lang-missing: "Language file lang/{requested}.yml was not found; falling back to {fallback}."
+  legacy-messages: "Detected legacy messages.yml; language files moved to lang/<lang>.yml and messages.yml is only used as a missing-key fallback."
+  resource-load-failed: "Failed to read bundled resource {path}: {error}"
+  config-load-failed: "Failed to read config {file}: {error}"
+  recipe-skipped-invalid-output: "Skipped recipe {id}: invalid output.item"
+  page-debug-summary: "[PageDebug] Recipe summary: enabled={enabled}, disabled={disabled}, max_page={max_page}"
+  page-debug-entry: "[PageDebug] page {page}: {count} -> {recipes}"
+  audit-write-failed: "Failed to write audit log: {error}"
+  audit-open-failed: "Failed to open audit log file: {error}"
+  forge-exception: "Forge transaction exception, player={player}, recipe={recipe}: {error}"
+  rollback-inventory-failed: "CRITICAL: failed to roll back inventory snapshot, player={player}, recipe={recipe}"
+  rollback-currency-failed: "CRITICAL: failed to roll back currency, player={player}, recipe={recipe}, cost={cost}"
+  main-page-overflow: "Page {page} has {count} enabled recipes, but gui/main.yml only provides {capacity} recipe-slots."
+  recipe-material-overflow: "Recipe {recipe} has {count} materials, but the GUI only provides {capacity} material slots. Extra materials are still consumed."

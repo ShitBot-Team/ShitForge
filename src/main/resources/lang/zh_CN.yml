@@ -1,26 +1,48 @@
 # ShitForge 简体中文语言文件 (zh_CN)
 # 支持 & 颜色代码与 &#RRGGBB 十六进制颜色（1.16+）。
 # 在 config.yml 中设置 settings.lang: "zh_CN" 启用；修改后执行 /forge reload 生效。
+# 支持将任意消息改为 YAML 列表实现多行输出（如 log.enabled、command-usage）。
 
 prefix: "&8[&6ShitForge&8] &r"
 missing-message: "&c缺少消息配置: {key}"
 
+# 通用文本值
+values:
+  none: "无"
+  true: "是"
+  false: "否"
+  not-available: "不可用"
+  unknown-item: "未知物品"
+
 # 通用与命令消息
 no-permission: "&c你没有权限这么做。"
 player-only: "&c该命令只能由玩家执行。"
-command-usage: "&7/{label} | open [配方ID] | reload | check | debug | providers"
+command-usage:
+  - "&8&m------------------------------"
+  - "&6ShitForge &7指令帮助"
+  - "&e/{label} &7- 打开锻造主界面"
+  - "&e/{label} open [配方ID] &7- 打开指定配方界面"
+  - "&e/{label} reload &7- 异步重载配置与语言文件"
+  - "&e/{label} check &7- 校验配方与界面配置"
+  - "&e/{label} debug &7- 识别主手物品匹配 ID"
+  - "&e/{label} providers &7- 查看版本与适配状态"
+  - "&8&m------------------------------"
 reload-start: "&7正在异步读取配置……"
 reload-ok: "&a配置已重载，共载入 &e{count} &a个配方。"
 reload-fail: "&c重载失败，请查看后台报错。"
 check-start: "&7正在异步校验配方与界面配置……"
 debug-hand: "&7手中物品识别结果：&f{item}"
+debug-air-item: "AIR (空气)"
 debug-unknown-item: "未匹配到当前已加载配方中的物品"
 page-command-description: "独立打开锻造界面第{page}页"
 
 # 适配器状态（/forge providers）
-providers-header: "&7MC=&f{mc} &7Folia=&f{folia} &7PAPI=&f{papi}"
+providers-header: "&7MC=&f{mc} &7| Folia=&f{folia} &7| PAPI=&f{papi}"
 providers-items: "&7物品适配: {list}"
 providers-economy: "&7经济适配: {list}"
+providers-separator: "&7, "
+providers-entry-available: "&a{name}"
+providers-entry-unavailable: "&8{name}"
 
 # 锻造流程消息
 recipe-missing: "&c这个锻造配方不存在或已被禁用。"
@@ -41,7 +63,11 @@ gui:
   recipe-title-default: "&8锻造 - {recipe_name}"
   no-materials: "&7- 无材料消耗"
   no-currencies: "&7- 无额外货币消耗"
+  material-line-default: "&7- {status} {material_name} x{required} ({owned})"
   currency-line-default: "&7- {status} &f{currency} &6{cost} &7(余额 {balance})"
+  status-enough-symbol: "&a✔"
+  status-missing-symbol: "&c✘"
+  status-unknown-symbol: "&7•"
   material-enough-default: "&a✔ 材料足够"
   material-missing-default: "&c✘ 材料不足"
   money-disabled-default: "&7无需金币"
@@ -56,6 +82,7 @@ gui:
 
 # 配置校验报告（/forge check）
 check:
+  console-line: "[Check][{scope}] {message}"
   summary: "{color}校验完成&7：启用配方=&f{enabled} &7禁用=&f{disabled} &7页数=&f{pages} &7错误=&c{errors} &7警告=&e{warnings}"
   issue-line: "&7- {tag} &f{scope}&7: {message}"
   more: "&7... 另有 {count} 条详情已输出到控制台。"
@@ -80,3 +107,39 @@ check:
     item-vanilla-invalid: "原版材质无效或为 AIR"
     item-generate-empty: "无玩家上下文生成为空，请确认 ID 是否存在或依赖玩家变量"
     economy-provider-unavailable: "经济服务当前不可用"
+
+# 控制台日志（纯文本，支持列表多行输出）
+log:
+  enabled:
+    - "=============================="
+    - "ShitForge v{version} 已启用"
+    - "  服务端版本: {mc}"
+    - "  Folia 模式: {folia}"
+    - "  当前语言: {lang}"
+    - "  已载入配方: {recipes} (启用: {recipes_enabled}, 页数: {pages})"
+    - "  经济服务 (Vault): {vault}"
+    - "  PlaceholderAPI: {papi}"
+    - "=============================="
+  gui-close-failed: "关闭 {player} 的锻造界面失败: {error}"
+  reload-failed: "配置重载失败: {error}"
+  reload-async-failed: "异步读取配置失败: {error}"
+  page-command-no-map: "无法取得 Bukkit CommandMap，独立页面命令未注册。"
+  page-command-format-missing-page: "page-commands.command-format 在多页模式下必须包含 {page}。"
+  page-command-invalid-name: "跳过第 {page} 页独立命令：非法名称 '{name}'"
+  page-command-conflict: "页面命令 /{name} 与其他插件冲突，仍可通过 /{prefix}:{name} 访问。"
+  page-commands-registered: "已自动注册 {count} 个独立页面命令（共 {pages} 页）。"
+  recipe-duplicate: "[PageDebug] 检测到重复配方 ID '{id}'：{previous} 被 {current} 覆盖。"
+  lang-missing: "未找到语言文件 lang/{requested}.yml，已回退到 {fallback}。"
+  legacy-messages: "检测到旧版 messages.yml；语言文件已迁移到 lang/<lang>.yml，messages.yml 仅作为缺失键兜底。"
+  resource-load-failed: "读取内置资源失败 {path}: {error}"
+  config-load-failed: "读取配置失败 {file}: {error}"
+  recipe-skipped-invalid-output: "跳过配方 {id}: output.item 无效"
+  page-debug-summary: "[PageDebug] 配方汇总：有效={enabled}, 禁用={disabled}, 最高 page={max_page}"
+  page-debug-entry: "[PageDebug] page {page}: {count} 个 -> {recipes}"
+  audit-write-failed: "审计日志写入失败: {error}"
+  audit-open-failed: "无法打开审计日志文件: {error}"
+  forge-exception: "锻造事务异常，玩家={player}, recipe={recipe}: {error}"
+  rollback-inventory-failed: "严重：背包快照回滚失败，玩家={player}, recipe={recipe}"
+  rollback-currency-failed: "严重：货币回滚失败，玩家={player}, recipe={recipe}, cost={cost}"
+  main-page-overflow: "第 {page} 页有 {count} 个已启用配方，但 gui/main.yml 只有 {capacity} 个 recipe-slots。"
+  recipe-material-overflow: "配方 {recipe} 有 {count} 种材料，但 GUI 只有 {capacity} 个材料槽位。多余材料仍会参与锻造。"

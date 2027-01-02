@@ -4,6 +4,7 @@ import shitbotteam.forge.model.CurrencyCost;
 import shitbotteam.forge.model.ItemRef;
 import shitbotteam.forge.model.Recipe;
 import shitbotteam.forge.model.RecipeMaterial;
+import shitbotteam.forge.util.PlaceholderUtil;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -25,6 +26,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.regex.Pattern;
 
@@ -69,11 +71,15 @@ public final class ConfigManager {
 
     public ConfigSnapshot loadFromDisk() {
         File root = plugin.getDataFolder();
-        YamlConfiguration config = loadYamlUtf8(new File(root, "config.yml"));
+        List<PendingLog> pending = new ArrayList<>();
+        YamlConfiguration config = loadYamlUtf8(new File(root, "config.yml"), logger, null, pending);
         String requestedLang = config.getString("settings.lang", DEFAULT_LANG);
-        LanguageBundle languageBundle = loadMessages(root, requestedLang, logger);
-        YamlConfiguration mainGui = loadYamlUtf8(new File(root, "gui/main.yml"));
-        YamlConfiguration forgeDefault = loadYamlUtf8(new File(root, "gui/forge-default.yml"));
+        LanguageBundle languageBundle = loadMessages(root, requestedLang, logger, pending);
+        YamlConfiguration messages = languageBundle.messages;
+        flushPendingLogs(logger, messages, pending);
+
+        YamlConfiguration mainGui = loadYamlUtf8(new File(root, "gui/main.yml"), logger, messages, null);
+        YamlConfiguration forgeDefault = loadYamlUtf8(new File(root, "gui/forge-default.yml"), logger, messages, null);
 
         Map<String, List<String>> prefixes = loadProviderPrefixes(config);
         boolean pageDebug = config.getBoolean("page-debug.enabled", false);
@@ -85,15 +91,16 @@ public final class ConfigManager {
         if (recipeFiles != null) {
             Arrays.sort(recipeFiles, Comparator.comparing(File::getName));
             for (File file : recipeFiles) {
-                YamlConfiguration yaml = loadYamlUtf8(file);
-                Recipe recipe = parseRecipe(file, yaml, prefixes);
+                YamlConfiguration yaml = loadYamlUtf8(file, logger, messages, null);
+                Recipe recipe = parseRecipe(file, yaml, prefixes, messages);
                 if (recipe == null) continue;
 
                 Recipe previous = recipes.put(recipe.getId(), recipe);
                 String previousSource = recipeSources.put(recipe.getId(), file.getName());
                 if (previous != null) {
-                    logger.warning("[PageDebug] 检测到重复配方 ID '" + recipe.getId()
-                            + "'：" + previousSource + " 被 " + file.getName() + " 覆盖。");
+                    logMessage(logger, messages, Level.WARNING, "log.recipe-duplicate",
+                            mapOf("id", recipe.getId(), "previous", previousSource, "current", file.getName()),
+                            "log.recipe-duplicate: " + recipe.getId());
                 }
                 if (pageDebug) {
                     logger.info("[PageDebug] " + file.getName()
@@ -102,35 +109,42 @@ public final class ConfigManager {
                 }
             }
         }
-        if (pageDebug) logPageSummary(recipes);
+        if (pageDebug) logPageSummary(recipes, messages);
 
         Map<String, YamlConfiguration> recipeGuis = new HashMap<>();
         File guiDir = new File(root, "recipe-guis");
         File[] guiFiles = guiDir.listFiles((dir, name) -> name.toLowerCase(Locale.ROOT).endsWith(".yml"));
         if (guiFiles != null) {
             for (File file : guiFiles) {
-                recipeGuis.put(file.getName(), loadYamlUtf8(file));
+                recipeGuis.put(file.getName(), loadYamlUtf8(file, logger, messages, null));
             }
         }
 
-        return new ConfigSnapshot(config, languageBundle.messages, mainGui, forgeDefault,
+        return new ConfigSnapshot(config, messages, mainGui, forgeDefault,
                 recipeGuis, recipes, prefixes, languageBundle.language);
     }
 
     static LanguageBundle loadMessages(File root, String rawLang, Logger logger) {
+        List<PendingLog> pending = new ArrayList<>();
+        LanguageBundle bundle = loadMessages(root, rawLang, logger, pending);
+        flushPendingLogs(logger, bundle.messages, pending);
+        return bundle;
+    }
+
+    private static LanguageBundle loadMessages(File root, String rawLang, Logger logger, List<PendingLog> pending) {
         String sanitized = sanitizeLangCode(rawLang);
         File langDir = new File(root, "lang");
         File activeFile = resolveLanguageFile(langDir, sanitized);
         String activeLang = sanitized;
 
         if (activeFile == null) {
-            YamlConfiguration bundledRequested = loadBundledLanguage(sanitized, logger);
+            YamlConfiguration bundledRequested = loadBundledLanguage(sanitized, logger, pending);
             if (!bundledRequested.getKeys(false).isEmpty()) {
                 activeLang = canonicalBundledLang(sanitized);
             } else {
-                if (logger != null) {
-                    logger.warning("未找到语言文件 lang/" + sanitized + ".yml，已回退到 " + DEFAULT_LANG + "。");
-                }
+                pending.add(new PendingLog(Level.WARNING, "log.lang-missing",
+                        mapOf("requested", sanitized, "fallback", DEFAULT_LANG),
+                        "lang/" + sanitized + ".yml -> " + DEFAULT_LANG));
                 activeLang = DEFAULT_LANG;
                 activeFile = resolveLanguageFile(langDir, DEFAULT_LANG);
             }
@@ -138,19 +152,20 @@ public final class ConfigManager {
             activeLang = stripExtension(activeFile.getName());
         }
 
-        YamlConfiguration messages = activeFile != null ? loadYamlUtf8(activeFile, logger) : new YamlConfiguration();
-        mergeMissingKeys(messages, loadBundledLanguage(activeLang, logger));
+        YamlConfiguration messages = activeFile != null
+                ? loadYamlUtf8(activeFile, logger, null, pending)
+                : new YamlConfiguration();
+        mergeMissingKeys(messages, loadBundledLanguage(activeLang, logger, pending));
 
         File legacyFile = new File(root, "messages.yml");
         if (legacyFile.isFile()) {
-            if (logger != null) {
-                logger.warning("检测到旧版 messages.yml；语言文件已迁移到 lang/<lang>.yml，messages.yml 仅作为缺失键兜底。");
-            }
-            mergeMissingKeys(messages, loadYamlUtf8(legacyFile, logger));
+            pending.add(new PendingLog(Level.WARNING, "log.legacy-messages",
+                    Collections.emptyMap(), "messages.yml -> lang/<lang>.yml"));
+            mergeMissingKeys(messages, loadYamlUtf8(legacyFile, logger, null, pending));
         }
 
         if (!DEFAULT_LANG.equalsIgnoreCase(activeLang)) {
-            mergeMissingKeys(messages, loadBundledLanguage(DEFAULT_LANG, logger));
+            mergeMissingKeys(messages, loadBundledLanguage(DEFAULT_LANG, logger, pending));
         }
         return new LanguageBundle(activeLang, messages);
     }
@@ -207,12 +222,17 @@ public final class ConfigManager {
         return code;
     }
 
-    private static YamlConfiguration loadBundledLanguage(String code, Logger logger) {
+    private static YamlConfiguration loadBundledLanguage(String code, Logger logger, List<PendingLog> pending) {
         String canonical = canonicalBundledLang(code);
-        return loadYamlResource("lang/" + canonical + ".yml", logger);
+        return loadYamlResource("lang/" + canonical + ".yml", logger, null, pending);
     }
 
     static YamlConfiguration loadYamlResource(String resourcePath, Logger logger) {
+        return loadYamlResource(resourcePath, logger, null, null);
+    }
+
+    private static YamlConfiguration loadYamlResource(String resourcePath, Logger logger,
+                                                      YamlConfiguration messages, List<PendingLog> pending) {
         YamlConfiguration yaml = new YamlConfiguration();
         ClassLoader loader = ConfigManager.class.getClassLoader();
         try (InputStream in = loader == null ? null : loader.getResourceAsStream(resourcePath)) {
@@ -225,9 +245,9 @@ public final class ConfigManager {
             }
             loadYamlStringUtf8(yaml, buffer.toByteArray());
         } catch (IOException | InvalidConfigurationException e) {
-            if (logger != null) {
-                logger.warning("读取内置资源失败 " + resourcePath + ": " + e.getMessage());
-            }
+            recordLog(logger, messages, pending, Level.WARNING, "log.resource-load-failed",
+                    mapOf("path", resourcePath, "error", String.valueOf(e.getMessage())),
+                    resourcePath + ": " + e.getMessage());
         }
         return yaml;
     }
@@ -237,17 +257,82 @@ public final class ConfigManager {
     }
 
     public static YamlConfiguration loadYamlUtf8(File file, Logger logger) {
+        return loadYamlUtf8(file, logger, null, null);
+    }
+
+    private static YamlConfiguration loadYamlUtf8(File file, Logger logger,
+                                                  YamlConfiguration messages, List<PendingLog> pending) {
         YamlConfiguration yaml = new YamlConfiguration();
         if (file == null || !file.isFile()) return yaml;
         try {
             byte[] bytes = Files.readAllBytes(file.toPath());
             loadYamlStringUtf8(yaml, bytes);
         } catch (IOException | InvalidConfigurationException e) {
-            if (logger != null) {
-                logger.warning("读取配置失败 " + file.getName() + ": " + e.getMessage());
-            }
+            recordLog(logger, messages, pending, Level.WARNING, "log.config-load-failed",
+                    mapOf("file", file.getName(), "error", String.valueOf(e.getMessage())),
+                    file.getName() + ": " + e.getMessage());
         }
         return yaml;
+    }
+
+    private static void recordLog(Logger logger, YamlConfiguration messages, List<PendingLog> pending,
+                                  Level level, String key, Map<String, String> placeholders, String fallback) {
+        if (messages != null) {
+            logMessage(logger, messages, level, key, placeholders, fallback);
+        } else if (pending != null) {
+            pending.add(new PendingLog(level, key, placeholders, fallback));
+        } else if (logger != null) {
+            logger.log(level, fallback);
+        }
+    }
+
+    private static void flushPendingLogs(Logger logger, YamlConfiguration messages, List<PendingLog> pending) {
+        if (pending == null || pending.isEmpty()) return;
+        for (PendingLog entry : pending) {
+            logMessage(logger, messages, entry.level, entry.key, entry.placeholders, entry.fallback);
+        }
+        pending.clear();
+    }
+
+    private static void logMessage(Logger logger, YamlConfiguration messages, Level level,
+                                   String key, Map<String, String> placeholders, String fallback) {
+        if (logger == null) return;
+        if (messages != null && messages.isList(key)) {
+            for (String line : messages.getStringList(key)) {
+                logger.log(level, PlaceholderUtil.apply(line, placeholders));
+            }
+            return;
+        }
+        String raw = messages == null ? null : messages.getString(key);
+        if (raw != null) {
+            for (String line : raw.split("\r?\n", -1)) {
+                logger.log(level, PlaceholderUtil.apply(line, placeholders));
+            }
+            return;
+        }
+        logger.log(level, fallback);
+    }
+
+    private static final class PendingLog {
+        final Level level;
+        final String key;
+        final Map<String, String> placeholders;
+        final String fallback;
+
+        PendingLog(Level level, String key, Map<String, String> placeholders, String fallback) {
+            this.level = level;
+            this.key = key;
+            this.placeholders = placeholders;
+            this.fallback = fallback;
+        }
+    }
+
+    private static Map<String, String> mapOf(String... pairs) {
+        Map<String, String> map = new LinkedHashMap<>(pairs.length / 2);
+        for (int i = 0; i + 1 < pairs.length; i += 2) {
+            map.put(pairs[i], pairs[i + 1]);
+        }
+        return map;
     }
 
     private static void loadYamlStringUtf8(YamlConfiguration yaml, byte[] bytes) throws InvalidConfigurationException {
@@ -268,14 +353,16 @@ public final class ConfigManager {
         }
     }
 
-    private Recipe parseRecipe(File file, YamlConfiguration yaml, Map<String, List<String>> prefixes) {
+    private Recipe parseRecipe(File file, YamlConfiguration yaml, Map<String, List<String>> prefixes,
+                               YamlConfiguration messages) {
         String idRaw = yaml.getString("id", stripExtension(file.getName()));
         String id = idRaw == null ? stripExtension(file.getName()) : idRaw.trim();
         if (id.isEmpty()) return null;
 
         ItemRef output = parseItemRef(yaml.getString("output.item", ""), prefixes);
         if (output == null) {
-            logger.warning("跳过配方 " + id + ": output.item 无效");
+            logMessage(logger, messages, Level.WARNING, "log.recipe-skipped-invalid-output",
+                    Collections.singletonMap("id", id), "log.recipe-skipped-invalid-output: " + id);
             return null;
         }
 
@@ -344,7 +431,7 @@ public final class ConfigManager {
         return costs;
     }
 
-    private void logPageSummary(Map<String, Recipe> recipes) {
+    private void logPageSummary(Map<String, Recipe> recipes, YamlConfiguration messages) {
         Map<Integer, List<Recipe>> byPage = new TreeMap<>();
         int enabledCount = 0;
         int disabledCount = 0;
@@ -359,8 +446,11 @@ public final class ConfigManager {
             highestPage = Math.max(highestPage, recipe.getPage());
             byPage.computeIfAbsent(recipe.getPage(), ignored -> new ArrayList<>()).add(recipe);
         }
-        logger.info("[PageDebug] 配方汇总：有效=" + enabledCount
-                + ", 禁用=" + disabledCount + ", 最高 page=" + highestPage);
+        logMessage(logger, messages, Level.INFO, "log.page-debug-summary",
+                mapOf("enabled", String.valueOf(enabledCount),
+                        "disabled", String.valueOf(disabledCount),
+                        "max_page", String.valueOf(highestPage)),
+                "[PageDebug] enabled=" + enabledCount + ", disabled=" + disabledCount + ", max_page=" + highestPage);
 
         for (Map.Entry<Integer, List<Recipe>> entry : byPage.entrySet()) {
             List<Recipe> pageRecipes = entry.getValue();
@@ -371,7 +461,11 @@ public final class ConfigManager {
                 Recipe r = pageRecipes.get(i);
                 names.append(r.getId()).append("(p=").append(r.getPriority()).append(')');
             }
-            logger.info("[PageDebug] page " + entry.getKey() + ": " + pageRecipes.size() + " 个 -> " + names);
+            logMessage(logger, messages, Level.INFO, "log.page-debug-entry",
+                    mapOf("page", String.valueOf(entry.getKey()),
+                            "count", String.valueOf(pageRecipes.size()),
+                            "recipes", names.toString()),
+                    "[PageDebug] page " + entry.getKey() + ": " + pageRecipes.size() + " -> " + names);
         }
     }
 

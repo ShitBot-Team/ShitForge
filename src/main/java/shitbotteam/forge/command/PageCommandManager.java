@@ -14,11 +14,13 @@ import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.logging.Level;
 import java.util.regex.Pattern;
 
 /**
@@ -53,14 +55,14 @@ public final class PageCommandManager {
 
         CommandMap map = commandMap();
         if (map == null) {
-            plugin.getLogger().severe("无法取得 Bukkit CommandMap，独立页面命令未注册。");
+            plugin.log(Level.SEVERE, "log.page-command-no-map", Collections.emptyMap());
             return;
         }
 
         int pages = gui.getConfiguredMainPageCount();
         String commandFormat = config.getString("page-commands.command-format", "forge{page}");
         if (pages > 1 && (commandFormat == null || !commandFormat.contains("{page}"))) {
-            plugin.getLogger().severe("page-commands.command-format 在多页模式下必须包含 {page}。");
+            plugin.log(Level.SEVERE, "log.page-command-format-missing-page", Collections.emptyMap());
             return;
         }
         List<String> aliasFormats = config.contains("page-commands.alias-formats")
@@ -73,7 +75,10 @@ public final class PageCommandManager {
         for (int page = 1; page <= pages; page++) {
             String name = format(commandFormat, page);
             if (!validLabel(name)) {
-                plugin.getLogger().warning("跳过第 " + page + " 页独立命令：非法名称 '" + name + "'");
+                Map<String, String> ph = new LinkedHashMap<>(2);
+                ph.put("page", String.valueOf(page));
+                ph.put("name", name);
+                plugin.log(Level.WARNING, "log.page-command-invalid-name", ph);
                 continue;
             }
             List<String> aliases = new ArrayList<>();
@@ -89,11 +94,17 @@ public final class PageCommandManager {
             registered.add(command);
             success++;
             if (!primary) {
-                plugin.getLogger().warning("页面命令 /" + name + " 与其他插件冲突，仍可通过 /" + fallbackPrefix + ":" + name + " 访问。");
+                Map<String, String> ph = new LinkedHashMap<>(2);
+                ph.put("name", name);
+                ph.put("prefix", fallbackPrefix);
+                plugin.log(Level.WARNING, "log.page-command-conflict", ph);
             }
         }
         syncCommands();
-        plugin.getLogger().info("已自动注册 " + success + " 个独立页面命令（共 " + pages + " 页）。");
+        Map<String, String> ph = new LinkedHashMap<>(2);
+        ph.put("count", String.valueOf(success));
+        ph.put("pages", String.valueOf(pages));
+        plugin.log(Level.INFO, "log.page-commands-registered", ph);
     }
 
     public void unregisterAll() {

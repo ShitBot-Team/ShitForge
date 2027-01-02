@@ -5,6 +5,7 @@ import shitbotteam.forge.model.Recipe;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.Test;
 
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -52,5 +53,55 @@ public class ConfigSnapshotTest {
         assertTrue(snapshot.shouldWarn("warn-once"));
         assertFalse(snapshot.shouldWarn("warn-once"));
         assertSame(snapshot.parseSlots("0-2", 9), snapshot.parseSlots("0-2", 9));
+    }
+
+    @Test
+    public void messageLinesSupportListsNewlinesAndMissingKeyWithoutHardcodedPrefix() {
+        YamlConfiguration messages = new YamlConfiguration();
+        messages.set("missing-message", "MISSING:{key}");
+        messages.set("banner", Arrays.asList("Line 1 {ver}", "Line 2 {lang}"));
+        messages.set("multiline", "A\nB");
+        messages.set("empty-list", Collections.<String>emptyList());
+
+        ConfigSnapshot snapshot = new ConfigSnapshot(
+                new YamlConfiguration(),
+                messages,
+                new YamlConfiguration(),
+                new YamlConfiguration(),
+                Collections.emptyMap(),
+                Collections.emptyMap(),
+                Collections.emptyMap()
+        );
+
+        assertEquals("", snapshot.getPrefix());
+        Map<String, String> ph = new LinkedHashMap<>();
+        ph.put("ver", "1.0.0");
+        ph.put("lang", "en_US");
+        assertEquals(Arrays.asList("Line 1 1.0.0", "Line 2 en_US"),
+                snapshot.formatMessageLines("banner", ph));
+        assertEquals("Line 1 {ver}\nLine 2 {lang}", snapshot.getMessage("banner"));
+        assertEquals(Arrays.asList("A", "B"), snapshot.getMessageLines("multiline"));
+        assertTrue(snapshot.getMessageLines("empty-list").isEmpty());
+        assertEquals(Collections.singletonList("MISSING:no-such-key"),
+                snapshot.getMessageLines("no-such-key"));
+        assertEquals("no-such-key", snapshot.getMessage("no-such-key"));
+    }
+
+    @Test
+    public void missingMessageDoesNotRecurseWhenTemplateAbsent() {
+        ConfigSnapshot snapshot = new ConfigSnapshot(
+                new YamlConfiguration(),
+                new YamlConfiguration(),
+                new YamlConfiguration(),
+                new YamlConfiguration(),
+                Collections.emptyMap(),
+                Collections.emptyMap(),
+                Collections.emptyMap()
+        );
+
+        assertEquals(Collections.singletonList("missing-message"),
+                snapshot.getMessageLines("missing-message"));
+        assertEquals(Collections.singletonList("some-key"),
+                snapshot.getMessageLines("some-key"));
     }
 }

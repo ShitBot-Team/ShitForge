@@ -61,15 +61,13 @@ public final class ConfigValidator {
         if (mainRows < 1 || mainRows > 6) {
             issues.add(Issue.warn("gui/main.yml", snapshot.formatMessage(
                     "check.issues.main-rows-clamped",
-                    Collections.singletonMap("rows", String.valueOf(mainRows)),
-                    "rows={rows} 超出 1-6，运行时将被钳制")));
+                    Collections.singletonMap("rows", String.valueOf(mainRows)))));
         }
         int mainSize = Math.max(1, Math.min(6, mainRows)) * 9;
         List<Integer> recipeSlots = snapshot.parseSlots(mainGui.getString("recipe-slots", "0-44"), mainSize);
         if (recipeSlots.isEmpty()) {
             issues.add(Issue.error("gui/main.yml", snapshot.getMessage(
-                    "check.issues.main-recipe-slots-empty",
-                    "recipe-slots 为空或全部越界")));
+                    "check.issues.main-recipe-slots-empty")));
         } else {
             Set<Integer> recipeSlotSet = new HashSet<>(recipeSlots);
             for (int page = 1; page <= maxPage; page++) {
@@ -79,8 +77,7 @@ public final class ConfigValidator {
                             "check.issues.main-page-overflow",
                             mapOf("page", String.valueOf(page),
                                     "count", String.valueOf(count),
-                                    "capacity", String.valueOf(recipeSlots.size())),
-                            "第 {page} 页有 {count} 个启用配方，超过 {capacity} 个槽位")));
+                                    "capacity", String.valueOf(recipeSlots.size())))));
                 }
             }
             checkMainOverlap(snapshot, issues, recipeSlotSet, mainGui.getInt("previous-page.slot", -1), "previous-page");
@@ -94,8 +91,7 @@ public final class ConfigValidator {
                         if (recipeSlotSet.contains(slot)) {
                             issues.add(Issue.warn("gui/main.yml", snapshot.formatMessage(
                                     "check.issues.main-custom-overlap",
-                                    mapOf("key", key, "slot", String.valueOf(slot)),
-                                    "custom-items.{key} 与 recipe-slots 在槽位 {slot} 重叠")));
+                                    mapOf("key", key, "slot", String.valueOf(slot)))));
                             break;
                         }
                     }
@@ -113,8 +109,7 @@ public final class ConfigValidator {
             if (!hasRecipeGuiFile(snapshot, recipe.getGuiFile())) {
                 issues.add(Issue.warn(scope, snapshot.formatMessage(
                         "check.issues.recipe-gui-missing",
-                        Collections.singletonMap("file", String.valueOf(recipe.getGuiFile())),
-                        "缺少 gui-file: {file}（将仅使用 forge-default.yml）")));
+                        Collections.singletonMap("file", String.valueOf(recipe.getGuiFile())))));
             }
 
             MergedConfig gui = new MergedConfig(snapshot.getForgeDefault(), snapshot.getRecipeGui(recipe));
@@ -122,8 +117,7 @@ public final class ConfigValidator {
             if (rows < 1 || rows > 6) {
                 issues.add(Issue.warn(scope, snapshot.formatMessage(
                         "check.issues.recipe-rows-clamped",
-                        Collections.singletonMap("rows", String.valueOf(rows)),
-                        "GUI rows={rows} 超出 1-6，运行时将被钳制")));
+                        Collections.singletonMap("rows", String.valueOf(rows)))));
             }
             int size = Math.max(1, Math.min(6, rows)) * 9;
             String maxSlot = String.valueOf(size - 1);
@@ -132,8 +126,7 @@ public final class ConfigValidator {
             if (outputSlot < 0 || outputSlot >= size) {
                 issues.add(Issue.error(scope, snapshot.formatMessage(
                         "check.issues.recipe-output-oob",
-                        mapOf("slot", String.valueOf(outputSlot), "max", maxSlot),
-                        "output.slot={slot} 超出界面大小 0-{max}")));
+                        mapOf("slot", String.valueOf(outputSlot), "max", maxSlot))));
             }
 
             List<Integer> materialSlots = snapshot.parseSlots(gui.getString("materials.slots", "20-24"), size);
@@ -142,8 +135,7 @@ public final class ConfigValidator {
                 issues.add(Issue.warn(scope, snapshot.formatMessage(
                         "check.issues.recipe-material-overflow",
                         mapOf("count", String.valueOf(recipe.getMaterials().size()),
-                                "capacity", String.valueOf(materialSlots.size())),
-                        "材料数量 {count} 超过 materials.slots 容量 {capacity}")));
+                                "capacity", String.valueOf(materialSlots.size())))));
             }
 
             int forgeSlot = gui.getInt("forge-button.slot", -1);
@@ -151,50 +143,42 @@ public final class ConfigValidator {
             if (forgeSlot >= size) {
                 issues.add(Issue.warn(scope, snapshot.formatMessage(
                         "check.issues.recipe-button-oob",
-                        mapOf("button", "forge-button", "slot", String.valueOf(forgeSlot), "max", maxSlot),
-                        "{button}.slot={slot} 超出界面大小 0-{max}")));
+                        mapOf("button", "forge-button", "slot", String.valueOf(forgeSlot), "max", maxSlot))));
             }
             if (backSlot >= size) {
                 issues.add(Issue.warn(scope, snapshot.formatMessage(
                         "check.issues.recipe-button-oob",
-                        mapOf("button", "back-button", "slot", String.valueOf(backSlot), "max", maxSlot),
-                        "{button}.slot={slot} 超出界面大小 0-{max}")));
+                        mapOf("button", "back-button", "slot", String.valueOf(backSlot), "max", maxSlot))));
             }
             if (outputSlot >= 0 && materialSlotSet.contains(outputSlot)) {
                 issues.add(Issue.warn(scope, snapshot.formatMessage(
                         "check.issues.recipe-output-materials-overlap",
-                        Collections.singletonMap("slot", String.valueOf(outputSlot)),
-                        "output.slot({slot}) 与 materials.slots 重叠")));
+                        Collections.singletonMap("slot", String.valueOf(outputSlot)))));
             }
             if (outputSlot >= 0 && outputSlot == forgeSlot) {
                 issues.add(Issue.warn(scope, snapshot.formatMessage(
                         "check.issues.recipe-output-button-overlap",
-                        mapOf("button", "forge-button", "slot", String.valueOf(outputSlot)),
-                        "output.slot 与 {button}.slot 在槽位 {slot} 重叠")));
+                        mapOf("button", "forge-button", "slot", String.valueOf(outputSlot)))));
             }
             if (outputSlot >= 0 && outputSlot == backSlot) {
                 issues.add(Issue.warn(scope, snapshot.formatMessage(
                         "check.issues.recipe-output-button-overlap",
-                        mapOf("button", "back-button", "slot", String.valueOf(outputSlot)),
-                        "output.slot 与 {button}.slot 在槽位 {slot} 重叠")));
+                        mapOf("button", "back-button", "slot", String.valueOf(outputSlot)))));
             }
             if (forgeSlot >= 0 && materialSlotSet.contains(forgeSlot)) {
                 issues.add(Issue.warn(scope, snapshot.formatMessage(
                         "check.issues.recipe-button-materials-overlap",
-                        mapOf("button", "forge-button", "slot", String.valueOf(forgeSlot)),
-                        "{button}.slot({slot}) 与 materials.slots 重叠")));
+                        mapOf("button", "forge-button", "slot", String.valueOf(forgeSlot)))));
             }
             if (backSlot >= 0 && materialSlotSet.contains(backSlot)) {
                 issues.add(Issue.warn(scope, snapshot.formatMessage(
                         "check.issues.recipe-button-materials-overlap",
-                        mapOf("button", "back-button", "slot", String.valueOf(backSlot)),
-                        "{button}.slot({slot}) 与 materials.slots 重叠")));
+                        mapOf("button", "back-button", "slot", String.valueOf(backSlot)))));
             }
             if (forgeSlot >= 0 && forgeSlot == backSlot) {
                 issues.add(Issue.warn(scope, snapshot.formatMessage(
                         "check.issues.recipe-buttons-overlap",
-                        Collections.singletonMap("slot", String.valueOf(forgeSlot)),
-                        "forge-button.slot 与 back-button.slot 在槽位 {slot} 重叠")));
+                        Collections.singletonMap("slot", String.valueOf(forgeSlot)))));
             }
         }
 
@@ -206,28 +190,24 @@ public final class ConfigValidator {
             if (!items.isAvailable(ref)) {
                 report.issues.add(Issue.warn("item:" + ref, snapshot.formatMessage(
                         "check.issues.item-provider-unavailable",
-                        Collections.singletonMap("provider", items.providerName(ref)),
-                        "物品来源 {provider} 当前不可用")));
+                        Collections.singletonMap("provider", items.providerName(ref)))));
                 continue;
             }
             ItemStack generated = items.generate(null, ref, 1);
             if (InventoryCompat.isAir(generated)) {
                 if ("vanilla".equals(ref.getProvider())) {
                     report.issues.add(Issue.error("item:" + ref, snapshot.getMessage(
-                            "check.issues.item-vanilla-invalid",
-                            "原版材质无效或为 AIR")));
+                            "check.issues.item-vanilla-invalid")));
                 } else {
                     report.issues.add(Issue.warn("item:" + ref, snapshot.getMessage(
-                            "check.issues.item-generate-empty",
-                            "无玩家上下文生成为空，请确认 ID 是否存在或依赖玩家变量")));
+                            "check.issues.item-generate-empty")));
                 }
             }
         }
         for (String provider : report.economyProviders) {
             if (!economy.isAvailable(provider)) {
                 report.issues.add(Issue.warn("economy:" + provider, snapshot.getMessage(
-                        "check.issues.economy-provider-unavailable",
-                        "经济服务当前不可用")));
+                        "check.issues.economy-provider-unavailable")));
             }
         }
     }
@@ -237,39 +217,40 @@ public final class ConfigValidator {
         int warnings = report.warnCount();
 
         for (Issue issue : report.issues) {
-            String line = "[Check][" + issue.scope + "] " + issue.message;
+            String line = snapshot.formatMessage("check.console-line",
+                    mapOf("scope", issue.scope, "message", issue.message));
             if (issue.severity == Severity.ERROR) plugin.getLogger().severe(line);
             else plugin.getLogger().warning(line);
         }
 
         plugin.getScheduler().runSender(sender, () -> {
             String color = errors > 0 ? "&c" : (warnings > 0 ? "&e" : "&a");
-            String summary = snapshot.formatMessage("check.summary",
-                    mapOf("color", color,
-                            "enabled", String.valueOf(report.enabledRecipes),
-                            "disabled", String.valueOf(report.disabledRecipes),
-                            "pages", String.valueOf(report.maxPage),
-                            "errors", String.valueOf(errors),
-                            "warnings", String.valueOf(warnings)),
-                    "{color}校验完成&7：启用配方=&f{enabled} &7禁用=&f{disabled} &7页数=&f{pages} &7错误=&c{errors} &7警告=&e{warnings}");
-            sender.sendMessage(ColorUtil.color(snapshot.getPrefix() + summary));
+            Map<String, String> summaryPh = mapOf("color", color,
+                    "enabled", String.valueOf(report.enabledRecipes),
+                    "disabled", String.valueOf(report.disabledRecipes),
+                    "pages", String.valueOf(report.maxPage),
+                    "errors", String.valueOf(errors),
+                    "warnings", String.valueOf(warnings));
+            for (String summaryLine : snapshot.formatMessageLines("check.summary", summaryPh)) {
+                sender.sendMessage(ColorUtil.color(snapshot.getPrefix() + summaryLine));
+            }
 
-            String errorTag = snapshot.getMessage("check.tag-error", "&c[ERROR]");
-            String warnTag = snapshot.getMessage("check.tag-warn", "&e[WARN]");
+            String errorTag = snapshot.getMessage("check.tag-error");
+            String warnTag = snapshot.getMessage("check.tag-warn");
             int shown = Math.min(CHAT_ISSUE_LIMIT, report.issues.size());
             for (int i = 0; i < shown; i++) {
                 Issue issue = report.issues.get(i);
                 String tag = issue.severity == Severity.ERROR ? errorTag : warnTag;
-                String line = snapshot.formatMessage("check.issue-line",
-                        mapOf("tag", tag, "scope", issue.scope, "message", issue.message),
-                        "&7- {tag} &f{scope}&7: {message}");
-                sender.sendMessage(ColorUtil.color(line));
+                for (String line : snapshot.formatMessageLines("check.issue-line",
+                        mapOf("tag", tag, "scope", issue.scope, "message", issue.message))) {
+                    sender.sendMessage(ColorUtil.color(line));
+                }
             }
             if (report.issues.size() > shown) {
-                String more = snapshot.formatMessage("check.more",
-                        Collections.singletonMap("count", String.valueOf(report.issues.size() - shown)),
-                        "&7... 另有 {count} 条详情已输出到控制台。");
-                sender.sendMessage(ColorUtil.color(more));
+                for (String more : snapshot.formatMessageLines("check.more",
+                        Collections.singletonMap("count", String.valueOf(report.issues.size() - shown)))) {
+                    sender.sendMessage(ColorUtil.color(more));
+                }
             }
         });
     }
@@ -279,8 +260,7 @@ public final class ConfigValidator {
         if (slot >= 0 && recipeSlots.contains(slot)) {
             issues.add(Issue.warn("gui/main.yml", snapshot.formatMessage(
                     "check.issues.main-slot-overlap",
-                    mapOf("name", name, "slot", String.valueOf(slot)),
-                    "{name}.slot({slot}) 与 recipe-slots 重叠")));
+                    mapOf("name", name, "slot", String.valueOf(slot)))));
         }
     }
 

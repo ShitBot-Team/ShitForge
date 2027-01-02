@@ -83,7 +83,7 @@ public final class ConfigSnapshot {
         this.auditLogEnabled = config.getBoolean("audit-log.enabled", true);
         this.placeholdersEnabled = config.getBoolean("hooks.placeholderapi", true);
         this.language = ConfigManager.sanitizeLangCode(language);
-        this.prefix = messages.getString("prefix", "&8[&6ShitForge&8] &r");
+        this.prefix = messages.getString("prefix", "");
 
         List<Recipe> enabled = new ArrayList<>();
         for (Recipe recipe : recipesById.values()) {
@@ -126,13 +126,67 @@ public final class ConfigSnapshot {
     public String getLanguage() { return language; }
     public String getPrefix() { return prefix; }
 
+    public String getMessage(String key) {
+        return getMessage(key, key);
+    }
+
     public String getMessage(String key, String fallback) {
+        if (messages.isList(key)) {
+            return String.join("\n", messages.getStringList(key));
+        }
         String value = messages.getString(key);
         return value != null ? value : fallback;
     }
 
+    public List<String> getMessageLines(String key) {
+        if (messages.isList(key)) {
+            return Collections.unmodifiableList(new ArrayList<>(messages.getStringList(key)));
+        }
+        String value = messages.getString(key);
+        if (value != null) {
+            return splitLines(value);
+        }
+        if ("missing-message".equals(key)) {
+            return Collections.singletonList(key);
+        }
+        Map<String, String> ph = Collections.singletonMap("key", key);
+        if (messages.isList("missing-message")) {
+            return applyToLines(messages.getStringList("missing-message"), ph);
+        }
+        String missing = messages.getString("missing-message");
+        if (missing != null) {
+            return applyToLines(splitLines(missing), ph);
+        }
+        return Collections.singletonList(key);
+    }
+
+    public String formatMessage(String key, Map<String, String> placeholders) {
+        return PlaceholderUtil.apply(getMessage(key), placeholders);
+    }
+
     public String formatMessage(String key, Map<String, String> placeholders, String fallback) {
         return PlaceholderUtil.apply(getMessage(key, fallback), placeholders);
+    }
+
+    public List<String> formatMessageLines(String key, Map<String, String> placeholders) {
+        return applyToLines(getMessageLines(key), placeholders);
+    }
+
+    private static List<String> splitLines(String text) {
+        if (text.indexOf('\n') < 0) return Collections.singletonList(text);
+        String[] parts = text.split("\r?\n", -1);
+        List<String> out = new ArrayList<>(parts.length);
+        Collections.addAll(out, parts);
+        return Collections.unmodifiableList(out);
+    }
+
+    private static List<String> applyToLines(List<String> lines, Map<String, String> placeholders) {
+        if (lines.isEmpty()) return Collections.emptyList();
+        List<String> out = new ArrayList<>(lines.size());
+        for (String line : lines) {
+            out.add(PlaceholderUtil.apply(line, placeholders));
+        }
+        return Collections.unmodifiableList(out);
     }
 
     public List<Recipe> getRecipesForPage(int page) {

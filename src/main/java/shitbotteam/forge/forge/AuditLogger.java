@@ -7,11 +7,14 @@ import java.io.IOException;
 import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
+import java.util.Collections;
 import java.util.Date;
+import java.util.Map;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.BiFunction;
 import java.util.logging.Logger;
 
 /**
@@ -26,12 +29,17 @@ public final class AuditLogger {
     private final BlockingQueue<String> queue = new LinkedBlockingQueue<>(4096);
     private final AtomicBoolean running = new AtomicBoolean(false);
     private final Thread worker;
+    private volatile BiFunction<String, Map<String, String>, String> messageFormatter;
 
     public AuditLogger(File dataFolder, Logger logger) {
         this.logDir = new File(dataFolder, "logs");
         this.logger = logger;
         this.worker = new Thread(this::drainLoop, "ShitForge-AuditLogger");
         this.worker.setDaemon(true);
+    }
+
+    public void setMessageFormatter(BiFunction<String, Map<String, String>, String> messageFormatter) {
+        this.messageFormatter = messageFormatter;
     }
 
     public void start() {
@@ -105,7 +113,8 @@ public final class AuditLogger {
         } catch (InterruptedException ignored) {
             Thread.currentThread().interrupt();
         } catch (IOException e) {
-            logger.warning("审计日志写入失败: " + e.getMessage());
+            logger.warning(formatLog("log.audit-write-failed",
+                    Collections.singletonMap("error", String.valueOf(e.getMessage()))));
         } finally {
             closeQuietly(writer);
         }
@@ -117,9 +126,17 @@ public final class AuditLogger {
             File file = new File(logDir, "forge-" + day + ".log");
             return new BufferedWriter(new OutputStreamWriter(new FileOutputStream(file, true), StandardCharsets.UTF_8));
         } catch (IOException e) {
-            logger.warning("无法打开审计日志文件: " + e.getMessage());
+            logger.warning(formatLog("log.audit-open-failed",
+                    Collections.singletonMap("error", String.valueOf(e.getMessage()))));
             return null;
         }
+    }
+
+    private String formatLog(String key, Map<String, String> placeholders) {
+        BiFunction<String, Map<String, String>, String> formatter = messageFormatter;
+        if (formatter != null) return formatter.apply(key, placeholders);
+        String error = placeholders.get("error");
+        return error == null ? key : key + ": " + error;
     }
 
     private static String formatLine(String player, String recipeId, String status, String detail) {

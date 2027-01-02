@@ -27,6 +27,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.logging.Level;
 
 /**
  * Stateless two-layer GUI renderer backed by ConfigSnapshot caches.
@@ -70,7 +71,7 @@ public final class GuiService {
         RenderContext context = new RenderContext(player, snapshot);
 
         MainGuiHolder holder = new MainGuiHolder(page, fixedPage);
-        String defaultMainTitle = snapshot.getMessage("gui.main-title-default", "&8锻造台");
+        String defaultMainTitle = snapshot.getMessage("gui.main-title-default");
         String title = formatText(player, snapshot, gui.getString("title", defaultMainTitle), pagePh);
         Inventory inventory = Bukkit.createInventory(holder, size, InventoryCompat.clipTitle(title));
         holder.setInventory(inventory);
@@ -92,8 +93,11 @@ public final class GuiService {
         }
 
         if (pageRecipes.size() > recipeSlots.size() && snapshot.shouldWarn("main-page-overflow:" + page)) {
-            plugin.getLogger().warning("第 " + page + " 页有 " + pageRecipes.size()
-                    + " 个已启用配方，但 gui/main.yml 只有 " + recipeSlots.size() + " 个 recipe-slots。");
+            Map<String, String> warnPh = new LinkedHashMap<>(4);
+            warnPh.put("page", String.valueOf(page));
+            warnPh.put("count", String.valueOf(pageRecipes.size()));
+            warnPh.put("capacity", String.valueOf(recipeSlots.size()));
+            plugin.log(Level.WARNING, "log.main-page-overflow", warnPh);
         }
 
         player.openInventory(inventory);
@@ -125,7 +129,7 @@ public final class GuiService {
         Map<String, String> ph = recipePlaceholders(player, recipe, snapshot, context, output);
 
         RecipeGuiHolder holder = new RecipeGuiHolder(recipeId, returnPage, returnFixedPage);
-        String defaultRecipeTitle = snapshot.getMessage("gui.recipe-title-default", "&8锻造 - {recipe_name}");
+        String defaultRecipeTitle = snapshot.getMessage("gui.recipe-title-default");
         String title = formatText(player, snapshot, gui.getString("title", defaultRecipeTitle), ph);
         Inventory inventory = Bukkit.createInventory(holder, size, InventoryCompat.clipTitle(title));
         holder.setInventory(inventory);
@@ -134,7 +138,7 @@ public final class GuiService {
 
         if (output == null) {
             output = items.unavailableItem(snapshot.formatMessage("gui.unavailable-output",
-                    Collections.singletonMap("item", String.valueOf(recipe.getOutput())), "产物不可用: {item}"));
+                    Collections.singletonMap("item", String.valueOf(recipe.getOutput()))));
         }
         int outputSlot = validSlot(gui.getInt("output.slot", 13), size);
         List<String> outputAppend = expandLines(player, snapshot, gui.getStringList("output.append-lore"), ph);
@@ -159,7 +163,7 @@ public final class GuiService {
         ItemStack generated = items.generate(player, ref, 1);
         ItemStack base = generated == null
                 ? items.unavailableItem(snapshot.formatMessage("gui.unavailable-item",
-                        Collections.singletonMap("item", String.valueOf(ref)), "物品不可用: {item}"))
+                        Collections.singletonMap("item", String.valueOf(ref))))
                 : generated;
 
         ItemStack outputForName = ref.equals(recipe.getOutput()) ? generated : items.generate(player, recipe.getOutput(), 1);
@@ -188,12 +192,16 @@ public final class GuiService {
                                             RenderContext context) {
         List<RecipeMaterial> materials = recipe.getMaterials();
         if (materials.isEmpty()) {
-            return Collections.singletonList(snapshot.getMessage("gui.no-materials", "&7- 无材料消耗"));
+            return Collections.singletonList(snapshot.getMessage("gui.no-materials"));
         }
 
-        String format = gui.getString("recipe-icon.material-line", "&7- {status} {material_name} x{required} ({owned})");
-        String enough = gui.getString("recipe-icon.material-enough", "&a✔");
-        String missing = gui.getString("recipe-icon.material-missing", "&c✘");
+        String format = gui.getString("recipe-icon.material-line",
+                snapshot.getMessage("gui.material-line-default"));
+        String enough = gui.getString("recipe-icon.material-enough",
+                snapshot.getMessage("gui.status-enough-symbol"));
+        String missing = gui.getString("recipe-icon.material-missing",
+                snapshot.getMessage("gui.status-missing-symbol"));
+        String unknownSymbol = snapshot.getMessage("gui.status-unknown-symbol");
         boolean showOwned = context.showOwnedMaterials;
 
         List<String> lines = new ArrayList<>(materials.size());
@@ -203,7 +211,7 @@ public final class GuiService {
             ph.put("required", String.valueOf(material.getAmount()));
             ph.put("owned", showOwned ? String.valueOf(owned) : "?");
             ph.put("missing", showOwned ? String.valueOf(Math.max(0, material.getAmount() - owned)) : "?");
-            ph.put("status", showOwned ? (owned >= material.getAmount() ? enough : missing) : "&7•");
+            ph.put("status", showOwned ? (owned >= material.getAmount() ? enough : missing) : unknownSymbol);
             ph.put("material_name", context.materialName(material, null));
             lines.add(applyPapi(player, snapshot, PlaceholderUtil.apply(format, ph)));
         }
@@ -214,14 +222,16 @@ public final class GuiService {
                                             ConfigSnapshot snapshot, RenderContext context) {
         List<CurrencyCost> costs = recipe.getCosts();
         if (costs.isEmpty()) {
-            return Collections.singletonList(snapshot.getMessage("gui.no-currencies", "&7- 无额外货币消耗"));
+            return Collections.singletonList(snapshot.getMessage("gui.no-currencies"));
         }
 
-        String defaultFormat = snapshot.getMessage("gui.currency-line-default",
-                "&7- {status} &f{currency} &6{cost} &7(余额 {balance})");
+        String defaultFormat = snapshot.getMessage("gui.currency-line-default");
         String format = gui.getString("recipe-icon.currency-line", defaultFormat);
-        String enough = gui.getString("recipe-icon.material-enough", "&a✔");
-        String missing = gui.getString("recipe-icon.material-missing", "&c✘");
+        String enough = gui.getString("recipe-icon.material-enough",
+                snapshot.getMessage("gui.status-enough-symbol"));
+        String missing = gui.getString("recipe-icon.material-missing",
+                snapshot.getMessage("gui.status-missing-symbol"));
+        String notAvailable = snapshot.getMessage("values.not-available");
 
         List<String> lines = new ArrayList<>(costs.size());
         for (CurrencyCost cost : costs) {
@@ -230,7 +240,7 @@ public final class GuiService {
             Map<String, String> ph = new LinkedHashMap<>(6);
             ph.put("currency", cost.key());
             ph.put("cost", economy.format(cost));
-            ph.put("balance", context.showBalance ? (avail ? economy.format(cost.getProvider(), cost.getCurrencyId(), bal) : "N/A") : "-");
+            ph.put("balance", context.showBalance ? (avail ? economy.format(cost.getProvider(), cost.getCurrencyId(), bal) : notAvailable) : "-");
             ph.put("status", avail && bal + 1.0E-9D >= cost.getAmount() ? enough : missing);
             lines.add(PlaceholderUtil.apply(format, ph));
         }
@@ -254,12 +264,12 @@ public final class GuiService {
             ph.put("material_name", context.materialName(material, stack));
             ph.put("material-status", gui.getString(owned >= material.getAmount() ? "materials.enough" : "materials.missing",
                     owned >= material.getAmount()
-                            ? snapshot.getMessage("gui.material-enough-default", "&a✔ 材料足够")
-                            : snapshot.getMessage("gui.material-missing-default", "&c✘ 材料不足")));
+                            ? snapshot.getMessage("gui.material-enough-default")
+                            : snapshot.getMessage("gui.material-missing-default")));
 
             if (stack == null) {
                 stack = items.unavailableItem(snapshot.formatMessage("gui.unavailable-material",
-                        Collections.singletonMap("item", String.valueOf(material.getItem())), "材料不可用: {item}"));
+                        Collections.singletonMap("item", String.valueOf(material.getItem()))));
             }
             List<String> append = expandLines(player, snapshot, gui.getStringList("materials.append-lore"), ph);
             stack = items.style(stack, null, null, append, null, null, null);
@@ -268,15 +278,20 @@ public final class GuiService {
             holder.getActions().remove(slot);
         }
         if (materials.size() > slots.size() && snapshot.shouldWarn("recipe-material-overflow:" + recipe.getId())) {
-            plugin.getLogger().warning("配方 " + recipe.getId() + " 有 " + materials.size()
-                    + " 种材料，但 GUI 只有 " + slots.size() + " 个材料槽位。多余材料仍会参与锻造。");
+            Map<String, String> warnPh = new LinkedHashMap<>(4);
+            warnPh.put("recipe", recipe.getId());
+            warnPh.put("count", String.valueOf(materials.size()));
+            warnPh.put("capacity", String.valueOf(slots.size()));
+            plugin.log(Level.WARNING, "log.recipe-material-overflow", warnPh);
         }
     }
 
     private Map<String, String> recipePlaceholders(Player player, Recipe recipe, ConfigSnapshot snapshot,
                                                    RenderContext context, ItemStack output) {
         Map<String, String> ph = new LinkedHashMap<>(12);
-        String outputName = output == null ? recipe.getId() : ColorUtil.plainItemName(output);
+        String outputName = output == null
+                ? recipe.getId()
+                : ColorUtil.plainItemName(output, snapshot.getMessage("values.unknown-item"));
         ph.put("player", player.getName());
         ph.put("recipe", recipe.getId());
         ph.put("page", String.valueOf(recipe.getPage()));
@@ -284,31 +299,32 @@ public final class GuiService {
         ph.put("recipe_name", outputName);
         ph.put("output_name", outputName);
 
+        String notAvailable = snapshot.getMessage("values.not-available");
         boolean vaultAvail = economy.isAvailable("vault");
         double vaultBal = vaultAvail ? context.vaultBalance() : 0D;
         ph.put("money", economy.format(recipe.getMoney()));
-        ph.put("balance", context.showBalance ? (vaultAvail ? economy.format(vaultBal) : "N/A") : "-");
+        ph.put("balance", context.showBalance ? (vaultAvail ? economy.format(vaultBal) : notAvailable) : "-");
         if (recipe.getMoney() <= 0D) {
             ph.put("money-status", snapshot.getMainGui().getString("recipe-icon.money-disabled",
-                    snapshot.getMessage("gui.money-disabled-default", "&7无需金币")));
+                    snapshot.getMessage("gui.money-disabled-default")));
         } else if (vaultAvail && vaultBal + 1.0E-9D >= recipe.getMoney()) {
             ph.put("money-status", snapshot.getMainGui().getString("recipe-icon.money-enough",
-                    snapshot.getMessage("gui.money-enough-default", "&a✔ 金币足够")));
+                    snapshot.getMessage("gui.money-enough-default")));
         } else {
             ph.put("money-status", snapshot.getMainGui().getString("recipe-icon.money-missing",
-                    snapshot.getMessage("gui.money-missing-default", "&c✘ 金币不足")));
+                    snapshot.getMessage("gui.money-missing-default")));
         }
 
         if (recipe.getPoints() > 0D) {
             boolean ppAvail = economy.isAvailable("playerpoints");
             double ppBal = ppAvail ? context.pointsBalance() : 0D;
             ph.put("points", economy.format("playerpoints", "", recipe.getPoints()));
-            ph.put("points-balance", context.showBalance ? (ppAvail ? economy.format("playerpoints", "", ppBal) : "N/A") : "-");
+            ph.put("points-balance", context.showBalance ? (ppAvail ? economy.format("playerpoints", "", ppBal) : notAvailable) : "-");
             ph.put("points-status", ppAvail && ppBal + 1.0E-9D >= recipe.getPoints()
                     ? snapshot.getMainGui().getString("recipe-icon.points-enough",
-                            snapshot.getMessage("gui.points-enough-default", "&a✔ 点券足够"))
+                            snapshot.getMessage("gui.points-enough-default"))
                     : snapshot.getMainGui().getString("recipe-icon.points-missing",
-                            snapshot.getMessage("gui.points-missing-default", "&c✘ 点券不足")));
+                            snapshot.getMessage("gui.points-missing-default")));
         } else {
             ph.put("points", "0");
             ph.put("points-balance", "-");
@@ -379,7 +395,7 @@ public final class GuiService {
         ItemStack base = items.generate(player, ref, 1);
         if (base == null) {
             base = items.unavailableItem(snapshot.formatMessage("gui.unavailable-gui-item",
-                    Collections.singletonMap("item", String.valueOf(ref)), "GUI 物品不可用: {item}"));
+                    Collections.singletonMap("item", String.valueOf(ref))));
         }
         List<String> replace = gui.contains(path + ".lore") ? expandLines(player, snapshot, gui.getStringList(path + ".lore"), ph) : null;
         List<String> append = gui.contains(path + ".append-lore") ? expandLines(player, snapshot, gui.getStringList(path + ".append-lore"), ph) : null;
@@ -399,7 +415,7 @@ public final class GuiService {
         ItemStack base = items.generate(player, ref, 1);
         if (base == null) {
             base = items.unavailableItem(snapshot.formatMessage("gui.unavailable-gui-item",
-                    Collections.singletonMap("item", String.valueOf(ref)), "GUI 物品不可用: {item}"));
+                    Collections.singletonMap("item", String.valueOf(ref))));
         }
         List<String> replace = gui.contains(path + ".lore") ? expandLines(player, snapshot, gui.getStringList(path + ".lore"), ph) : null;
         List<String> append = gui.contains(path + ".append-lore") ? expandLines(player, snapshot, gui.getStringList(path + ".append-lore"), ph) : null;
@@ -463,6 +479,7 @@ public final class GuiService {
 
     private final class RenderContext {
         private final Player player;
+        private final ConfigSnapshot snapshot;
         private final ItemStack[] inventoryContents;
         private final Map<ItemRef, Integer> materialCounts = new HashMap<>(16);
         private final Map<ItemRef, String> materialNames = new HashMap<>(16);
@@ -476,6 +493,7 @@ public final class GuiService {
 
         private RenderContext(Player player, ConfigSnapshot snapshot) {
             this.player = player;
+            this.snapshot = snapshot;
             this.showOwnedMaterials = snapshot.isShowOwnedMaterials();
             this.showBalance = snapshot.isShowBalance();
             this.inventoryContents = this.showOwnedMaterials
@@ -499,7 +517,9 @@ public final class GuiService {
             String cached = materialNames.get(ref);
             if (cached != null) return cached;
             ItemStack stack = generated != null ? generated : items.generate(player, ref, 1);
-            String resolved = stack == null ? ref.toString() : ColorUtil.plainItemName(stack);
+            String resolved = stack == null
+                    ? ref.toString()
+                    : ColorUtil.plainItemName(stack, snapshot.getMessage("values.unknown-item"));
             materialNames.put(ref, resolved);
             return resolved;
         }

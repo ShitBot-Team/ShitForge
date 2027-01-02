@@ -18,6 +18,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.ArrayList;
+import java.util.logging.Handler;
+import java.util.logging.LogRecord;
 import java.util.logging.Logger;
 
 import static org.junit.Assert.assertEquals;
@@ -206,7 +209,7 @@ public class ConfigManagerTest {
     }
 
     @Test
-    public void bundledZhCnAndEnUsHaveMatchingKeys() {
+    public void bundledZhCnAndEnUsHaveMatchingKeysAndMultiLineSections() {
         Logger logger = Logger.getLogger("ConfigManagerTest");
         YamlConfiguration zh = ConfigManager.loadYamlResource("lang/zh_CN.yml", logger);
         YamlConfiguration en = ConfigManager.loadYamlResource("lang/en_US.yml", logger);
@@ -215,6 +218,42 @@ public class ConfigManagerTest {
         Set<String> enKeys = leafKeys(en);
         assertTrue(!zhKeys.isEmpty());
         assertEquals(zhKeys, enKeys);
+
+        assertTrue(zh.isList("log.enabled") && zh.getStringList("log.enabled").size() > 1);
+        assertTrue(en.isList("log.enabled") && en.getStringList("log.enabled").size() > 1);
+        assertTrue(zh.isList("command-usage") && zh.getStringList("command-usage").size() > 1);
+        assertTrue(en.isList("command-usage") && en.getStringList("command-usage").size() > 1);
+    }
+
+    @Test
+    public void loadMessagesLogsLegacyWarningInActiveLanguage() throws Exception {
+        File root = tempFolder.newFolder("plugin-data-en");
+        Files.write(new File(root, "messages.yml").toPath(),
+                "legacy-only: 'x'\n".getBytes(StandardCharsets.UTF_8));
+
+        Logger logger = Logger.getLogger("ConfigManagerTest.enWarning");
+        logger.setUseParentHandlers(false);
+        List<String> logged = new ArrayList<>();
+        Handler handler = new Handler() {
+            @Override
+            public void publish(LogRecord record) {
+                if (record != null && record.getMessage() != null) logged.add(record.getMessage());
+            }
+
+            @Override
+            public void flush() {}
+
+            @Override
+            public void close() {}
+        };
+        logger.addHandler(handler);
+        try {
+            ConfigManager.LanguageBundle bundle = ConfigManager.loadMessages(root, "en_US", logger);
+            assertEquals("en_US", bundle.language);
+            assertTrue(logged.contains(bundle.messages.getString("log.legacy-messages")));
+        } finally {
+            logger.removeHandler(handler);
+        }
     }
 
     private static Set<String> leafKeys(YamlConfiguration yaml) {
