@@ -14,9 +14,11 @@ import shitbotteam.forge.gui.GuiListener;
 import shitbotteam.forge.gui.GuiService;
 import shitbotteam.forge.gui.ShitForgeHolder;
 import shitbotteam.forge.hook.PlaceholderHook;
+import shitbotteam.forge.hook.UpdateChecker;
 import shitbotteam.forge.item.ItemService;
 import shitbotteam.forge.util.ColorUtil;
 import shitbotteam.forge.util.PlaceholderUtil;
+import org.bstats.bukkit.Metrics;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.PluginCommand;
@@ -30,6 +32,8 @@ import java.util.Map;
 import java.util.logging.Level;
 
 public final class ShitForgePlugin extends JavaPlugin {
+    public static final int BSTATS_PLUGIN_ID = 36417;
+
     private volatile ConfigSnapshot snapshot;
     private SchedulerAdapter scheduler;
     private ConfigManager configManager;
@@ -40,6 +44,8 @@ public final class ShitForgePlugin extends JavaPlugin {
     private GuiService guiService;
     private ForgeService forgeService;
     private PageCommandManager pageCommandManager;
+    private Metrics metrics;
+    private UpdateChecker updateChecker;
 
     @Override
     public void onEnable() {
@@ -63,6 +69,18 @@ public final class ShitForgePlugin extends JavaPlugin {
         Bukkit.getPluginManager().registerEvents(economyService, this);
         Bukkit.getPluginManager().registerEvents(new GuiListener(this, guiService, forgeService), this);
 
+        updateChecker = new UpdateChecker(this);
+        Bukkit.getPluginManager().registerEvents(updateChecker, this);
+
+        if (snapshot.getConfig().getBoolean("bstats.enabled", true)) {
+            try {
+                metrics = new Metrics(this, BSTATS_PLUGIN_ID);
+            } catch (Throwable t) {
+                log(Level.WARNING, "log.bstats-init-failed",
+                        Collections.singletonMap("error", String.valueOf(t.getMessage())));
+            }
+        }
+
         ForgeCommand executor = new ForgeCommand(this, guiService, itemService, economyService);
         PluginCommand command = getCommand("forge");
         if (command != null) {
@@ -84,11 +102,17 @@ public final class ShitForgePlugin extends JavaPlugin {
         ph.put("vault", formatVaultName());
         ph.put("papi", formatBoolean(placeholderHook.isAvailable()));
         log(Level.INFO, "log.enabled", ph);
+
+        updateChecker.checkOnceOnStartup();
     }
 
     @Override
     public void onDisable() {
         closeOpenGuis();
+        if (metrics != null) {
+            metrics.shutdown();
+            metrics = null;
+        }
         if (pageCommandManager != null) pageCommandManager.unregisterAll();
         if (placeholderHook != null) placeholderHook.unregisterExpansion();
         if (scheduler != null) scheduler.cancelAll();

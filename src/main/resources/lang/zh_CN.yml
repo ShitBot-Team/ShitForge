@@ -35,6 +35,12 @@ debug-hand: "&7手中物品识别结果：&f{item}"
 debug-air-item: "AIR (空气)"
 debug-unknown-item: "未匹配到当前已加载配方中的物品"
 page-command-description: "独立打开锻造界面第{page}页"
+update-notify-admin:
+  - "&8&m------------------------------"
+  - "&6ShitForge &e检测到新版本可用！"
+  - "&7当前版本: &f{current} &8-> &7最新版本: &a{latest}"
+  - "&7下载地址: &b{url}"
+  - "&8&m------------------------------"
 
 # 适配器状态（/forge providers）
 providers-header: "&7MC=&f{mc} &7| Folia=&f{folia} &7| PAPI=&f{papi}"
@@ -143,3 +149,13 @@ log:
   rollback-currency-failed: "严重：货币回滚失败，玩家={player}, recipe={recipe}, cost={cost}"
   main-page-overflow: "第 {page} 页有 {count} 个已启用配方，但 gui/main.yml 只有 {capacity} 个 recipe-slots。"
   recipe-material-overflow: "配方 {recipe} 有 {count} 种材料，但 GUI 只有 {capacity} 个材料槽位。多余材料仍会参与锻造。"
+  bstats-init-failed: "bStats 初始化失败: {error}"
+  update-available:
+    - "=============================="
+    - "检测到 ShitForge 新版本！"
+    - "  当前版本: {current}"
+    - "  最新版本: {latest}"
+    - "  下载地址: {url}"
+    - "=============================="
+  update-latest: "当前已是最新版本 (v{current})。"
+  update-check-failed: "检测更新失败: {error}"

@@ -35,6 +35,12 @@ debug-hand: "&7Held item match: &f{item}"
 debug-air-item: "AIR"
 debug-unknown-item: "No matching item in loaded recipes"
 page-command-description: "Open forge GUI page {page}"
+update-notify-admin:
+  - "&8&m------------------------------"
+  - "&6ShitForge &eA new version is available!"
+  - "&7Current: &f{current} &8-> &7Latest: &a{latest}"
+  - "&7Download: &b{url}"
+  - "&8&m------------------------------"
 
 # Provider status (/forge providers)
 providers-header: "&7MC=&f{mc} &7| Folia=&f{folia} &7| PAPI=&f{papi}"
@@ -143,3 +149,13 @@ log:
   rollback-currency-failed: "CRITICAL: failed to roll back currency, player={player}, recipe={recipe}, cost={cost}"
   main-page-overflow: "Page {page} has {count} enabled recipes, but gui/main.yml only provides {capacity} recipe-slots."
   recipe-material-overflow: "Recipe {recipe} has {count} materials, but the GUI only provides {capacity} material slots. Extra materials are still consumed."
+  bstats-init-failed: "Failed to initialize bStats: {error}"
+  update-available:
+    - "=============================="
+    - "A new version of ShitForge is available!"
+    - "  Current: {current}"
+    - "  Latest: {latest}"
+    - "  Download: {url}"
+    - "=============================="
+  update-latest: "ShitForge is up to date (v{current})."
+  update-check-failed: "Failed to check for updates: {error}"

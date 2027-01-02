@@ -29,6 +29,16 @@ hooks:
   # Whether to enable PlaceholderAPI parsing (takes effect automatically when PAPI is installed).
   placeholderapi: true
 
+bstats:
+  # 是否启用 bStats 匿名统计。修改后需重启服务器生效。
+  # Whether to enable bStats anonymous metrics. Restart required after changing.
+  enabled: true
+
+update-check:
+  # 是否在服务器启动时检测一次新版本。
+  # Check for a new version once on server startup.
+  enabled: true
+
 # 物品库前缀路由；即使删掉配置也会保留默认兼容前缀。
 # Item provider prefix routing; default compatibility prefixes remain even if removed.
 providers:
